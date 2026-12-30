@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Красная ручка: тренажёр турецкого</title>
+<meta name="claude:search" content="Тренажёр турецкой грамматики на русском: падежи, принадлежность, вопросы, время, лексика и перевод. Задания с выбором и вводом ответа, объяснения и повтор ошибок. Выглядит как тетрадь в клетку с красной ручкой.">
+<style>
+:root{color-scheme:light;--paper:#fbfcfe;--grid:#dbe4f3;--ink:#1f2a6b;--red:#c4202c;--green:#1d7a46;--card:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#141829;--grid:#232a45;--ink:#dce3ff;--red:#ff7a80;--green:#6fd39a;--card:#1b2036}}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#141829;--grid:#232a45;--ink:#dce3ff;--red:#ff7a80;--green:#6fd39a;--card:#1b2036}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/22px 22px;color:var(--ink);font:17px/1.5 system-ui,sans-serif;position:relative}
+body::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/22px 22px;z-index:-1}
+main{max-width:620px;margin:auto;padding:20px 16px 60px}
+h1{font:italic 700 32px/1.15 Georgia,serif;margin:0 0 4px;color:var(--red)}
+button,input{font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--ink);border-radius:6px;padding:10px 14px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.list button{display:flex;justify-content:space-between;width:100%;margin:8px 0;text-align:left;gap:12px}
+.q{font:600 21px/1.4 Georgia,serif;margin:20px 0 14px}
+.opt{display:block;width:100%;text-align:left;margin:8px 0}
+input{width:100%}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.keys button{padding:6px 12px}
+.ok{border-color:var(--green);color:var(--green);font-weight:700}
+.bad{border-color:var(--red);color:var(--red);text-decoration:line-through}
+.pen{color:var(--red);font:italic 19px/1.45 Georgia,serif;margin:14px 0}
+details{background:var(--card);border:1.5px solid var(--grid);border-radius:6px;padding:10px 14px;margin:8px 0}
+summary{cursor:pointer;font-weight:600}
+details p{margin:8px 0}
+.pen.good{color:var(--green);font-weight:700}
+.sel{outline:3px solid var(--ink);outline-offset:-3px;font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand()}</script>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// [вопрос, ответ(ы) через |, объяснение, варианты (если выбор)]
+const T={
+"Падежи и управление":[
+["Yarın sınavım var, ___ yedide uyandır.","beni","uyandırmak требует винительного падежа.",["bana","benim"]],
+["Geçen yıl köy___ taşındık.","e","taşınmak требует дательного: köye.",["de","ü"]],
+["Uçak havalimanı___ indi.","na","inmek куда: дательный, после принадлежности вставляется n.",["nda","nı"]],
+["Valizi üst raf___ aldı.","tan","Откуда: исходный падеж. После f пишется t.",["ta","a"]],
+["Eve giderken eczane___ uğradım.","ye","uğramak требует дательного.",["de","yi"]],
+["Kahve___ çok hoşlanıyorum.","den","hoşlanmak требует исходного падежа.",["yi","ye"]],
+["Dün yeni konu___ anlamadık.","yu","anlamak требует винительного падежа.",["ya","dan"]],
+["Hastanede yüksek ses___ konuşmayın.","le","«Каким голосом»: sesle.",["de","i"]],
+["İyi Fransızcam___ rağmen metni çeviremedim.","a","rağmen требует дательного.",["dan","ı"]]],
+"Принадлежность и изафет":[
+["в нашем институте","enstitümüzde","enstitü + müz + de"],
+["его квартиру (вин. п.)","dairesini","После принадлежности 3 лица перед падежом вставляется n."],
+["директор этой фирмы","bu firmanın müdürü","Оба слова изафета получают свои окончания."],
+["с директором (müdürü + ile)","müdürüyle","Между гласной и -le вставляется y."],
+["самый дешёвый рынок нашего квартала","mahallemizin en ucuz marketi","mahalle-miz-in … market-i"],
+["по мнению вашей бабушки","ninenize göre|büyükannenize göre","göre требует дательного."],
+["перед нашим домом","evimizin önünde","ev-imiz-in ön-ü-n-de"],
+["компьютер моей старшей сестры (вин. п.)","ablamın bilgisayarını","bilgisayar-ı-n-ı"]],
+"Вопросы, var/yok, -mış":[
+["Вы не хотите? (istemek)","istemiyor musunuz","Частица mi пишется отдельно и принимает личное окончание."],
+["Внутри никого не было.","içeride kimse yoktu|içeride hiç kimse yoktu|içinde kimse yoktu|içinde hiç kimse yoktu","С kimse нужно отрицание: yoktu."],
+["Мне пойти на пристань?","iskeleye gideyim mi","Желательное наклонение + mi."],
+["Оказывается, он переехал в деревню.","köye taşınmış|meğer köye taşınmış","Пересказ и неожиданность: -mış."],
+["У меня завтра экзамен.","yarın sınavım var|yarın benim sınavım var","«У меня есть»: принадлежность + var."],
+["Вы были возле аптеки?","eczanenin yanında mıydınız","mı + прошедшее время: mıydınız."],
+["Говорят, вы навестите её на следующей неделе. (ziyaret etmek)","gelecek hafta onu ziyaret edecekmişsiniz","-ecek + -miş + личное окончание."]],
+"Часы и даты":[
+["Сейчас 8:05.","sekizi beş geçiyor","Минуты после часа: вин. падеж + geçiyor.",["sekize beş var","dokuzu beş geçiyor"]],
+["В 8:05.","sekizi beş geçe","«Во сколько» после часа: geçe.",["sekize beş kala","sekizi beş geçiyor"]],
+["В 8:55.","dokuza beş kala","До часа: дательный + kala.",["dokuzu beş geçe","sekize beş kala"]],
+["В половине первого (12:30).","saat yarımda","Половина первого: yarım.",["yarım saatte","bir buçukta"]],
+["В половине седьмого (6:30).","altı buçukta","6 с половиной: altı buçuk.",["yedi buçukta","yarım altıda"]],
+["За полтора часа.","bir buçuk saatte","Срок выполнения: местный падеж.",["saat bir buçukta","bir buçuk saate"]],
+["13 июля 2022 года","on üç Temmuz iki bin yirmi iki","Число, месяц, год.",["on üç Haziran iki bin yirmi iki","otuz Temmuz iki bin yirmi iki"]]],
+"Лексика: глаголы":[
+["Tatili Antalya’da ___.","geçirdik","Проводить время: geçirmek.",["geçtik","geçindik"]],
+["Müdür sözleşmeyi dikkatle ___.","inceledi","Изучить документ: incelemek.",["öğrendi","tanıdı"]],
+["Haberi arkadaşımdan ___.","öğrendim","Узнать: öğrenmek.",["inceledim","tanıdım"]],
+["Eve giderken markete ___.","uğradım","Заглянуть по пути: uğramak.",["geçirdim","ziyaret ettim"]],
+["Sinema salonuna sekizde ___.","girdiler","Войти: girmek.",["gediler","çıktılar"]],
+["Araba evimizin önünde ___.","duruyor","О стоящей машине: durmak.",["ayakta kalkıyor","bekletiyor"]],
+["İşçiler avludaki yüksek kestaneyi ___.","kesti","Срубить дерево: kesmek.",["kırdı","kesildi"]]],
+"Перевод на русский":[
+["Artık bu otelde kalmayacağım.","Больше не останусь в этом отеле","artık + отрицание = больше не.",["Я пока не остался в этом отеле","Я больше не мог оставаться в этом отеле"]],
+["Hep birlikte şarkı söyleyelim.","Давайте все вместе споём","-elim: приглашение.",["Иногда мы все вместе поём","Мы все вместе спели"]],
+["Ödevini kaç saatte yapıyor?","За сколько часов она делает задание?","-yor: настоящее время.",["За сколько часов она сделала задание?","В котором часу она делает задание?"]],
+["Televizyona ilgim yok, Türk dizilerini izlemiyorum.","Телевизор мне не интересен, турецкие сериалы я не смотрю","izlemiyorum: отрицание -mi-.",["Телевизор мне не интересен, поэтому я смотрю турецкие сериалы","У меня нет телевизора для турецких сериалов"]],
+["Yanınızda başka fotoğraf var mı?","У вас с собой есть другие фотографии?","yanınızda = у вас с собой.",["Рядом с вами есть кто-то на фото?","Хотите другую фотографию?"]]]
+};
+const MORE={
+"Падежи и управление":[
+["Otobüs___ bindik.","e","binmek (сесть в транспорт) требует дательного: otobüse.",["ü","ten"]],
+["Köpek___ korkuyorum.","ten","korkmak требует исходного: боюсь «от собаки». После k пишется t.",["e","i"]],
+["Öğretmenimiz___ soru sorduk.","e","soru sormak: кому, дательный.",["i","den"]],
+["Seni durak___ bekleyeceğim.","ta","Где буду ждать: местный падеж, после k пишется t.",["tan","a"]],
+["Toplantı___ katılmak istiyorum.","ya","katılmak требует дательного, после гласной вставляется y.",["yı","da"]],
+["Her sabah ev___ sekizde çıkıyorum.","den","Выходить откуда: исходный.",["de","e"]]],
+"Принадлежность и изафет":[
+["в моей комнате","odamda","oda + m (моя) + da (в)."],
+["ключ от машины","arabanın anahtarı","Изафет: araba-nın anahtar-ı."],
+["нашему учителю","öğretmenimize","öğretmen + imiz + e."],
+["из твоей сумки","çantandan","çanta + n (твоя) + dan (из)."],
+["в центре города","şehrin merkezinde","şehir теряет i: şehr-in; перед -de вставляется n."],
+["друга моего брата (вин. п.)","kardeşimin arkadaşını","arkadaş-ı-n-ı: принадлежность, n, винительный."]],
+"Вопросы, var/yok, -mış":[
+["Ты придёшь завтра?","yarın gelecek misin","Будущее -ecek, личное окончание после mi."],
+["Вы видели этот фильм?","bu filmi gördünüz mü","Прошедшее: окончание у глагола, mü отдельно."],
+["В холодильнике нет молока.","buzdolabında süt yok","«Нет чего-то»: yok."],
+["У тебя есть ручка?","kalemin var mı","kalem-in (твоя) + var mı."],
+["Оказывается, на улице идёт снег.","dışarıda kar yağıyormuş|meğer dışarıda kar yağıyormuş","-yor + muş: только что обнаружила."],
+["Давайте пойдём в кино.","sinemaya gidelim|hadi sinemaya gidelim","-elim: приглашение."]],
+"Часы и даты":[
+["Сейчас 3:20.","üçü yirmi geçiyor","После часа: вин. падеж + geçiyor.",["üçe yirmi var","dördü yirmi geçiyor"]],
+["Сейчас 6:50.","yediye on var","До часа: дательный + var.",["altıya on var","yediyi on geçiyor"]],
+["В 4:15.","dördü çeyrek geçe","Четверть: çeyrek. «Во сколько»: geçe.",["dörde çeyrek kala","dördü çeyrek geçiyor"]],
+["В 1:45.","ikiye çeyrek kala","До двух четверть: ikiye çeyrek kala.",["biri çeyrek geçe","ikiyi çeyrek geçe"]],
+["Сейчас 2:30.","saat iki buçuk","Два с половиной: iki buçuk.",["saat üç buçuk","saat yarım iki"]]],
+"Лексика: глаголы":[
+["Bu soruyu ___, tekrar eder misiniz?","anlamadım","Не поняла: anlamak.",["bilmedim","öğrenmedim"]],
+["Onun telefon numarasını ___ musun?","biliyor","Знать информацию: bilmek.",["anlıyor","tanıyor"]],
+["Otobüsten üçüncü durakta ___.","indik","Выйти из транспорта: inmek.",["bindik","girdik"]],
+["Parkta iki saat ___.","dolaştık","Гулять: dolaşmak.",["uğradık","taşındık"]],
+["Sınavı başarıyla ___.","geçtim","Сдать экзамен: sınavı geçmek.",["geçirdim","uğradım"]]],
+"Перевод на русский":[
+["Yağmur yağdığı için evde kaldık.","Мы остались дома, потому что шёл дождь","-dığı için: потому что.",["Мы останемся дома, если пойдёт дождь","Мы остались дома, чтобы пошёл дождь"]],
+["Bu kitabı okumadan geri verme.","Не возвращай эту книгу, не прочитав","-madan: не сделав; verme: не отдавай.",["Верни эту книгу, когда прочитаешь другую","Не читай эту книгу перед возвратом"]],
+["Sen de gelmek istemiyor musun?","Разве ты тоже не хочешь прийти?","de: тоже; istemiyor: не хочешь.",["Ты тоже хочешь прийти?","Разве ты не смог прийти?"]],
+["Onu daha önce hiç görmemiştim.","Я его раньше никогда не видела","-memiştim: не делала до того момента.",["Я его давно не увижу","Говорят, его никто не видел"]]]
+};
+Object.keys(MORE).forEach(n=>T[n].push(...MORE[n]));
+const X={
+"Падежи и управление":"Ещё примеры: Ankara’ya gittim (куда), Ankara’da yaşıyorum (где), Ankara’dan geldim (откуда).",
+"Принадлежность и изафет":"Ещё примеры: evim, evimde; arkadaşımın evi, arkadaşımın evinde.",
+"Вопросы, var/yok, -mış":"Ещё примеры: Vaktin var mı? Vaktim yok. Ali gelmiş.",
+"Часы и даты":"Ещё примеры: beşi on geçiyor (5:10), altıya on var (5:50).",
+"Лексика: глаголы":"Ещё примеры: Türkçe öğreniyorum. Bayramı ailemle geçirdim.",
+"Перевод на русский":"Порядок разбора: сказуемое, кто, потом остальные слова с окончаниями."
+};
+const H={
+"Падежи и управление":[
+"Падеж зависит от глагола, поэтому учи их парой.",
+"Винительный -(y)i, кого и что: beni uyandır, konuyu anlamak.",
+"Дательный -(y)e, куда и кому: köye taşınmak, eczaneye uğramak, buna inanmak, yağmura rağmen.",
+"Местный -de/-te, где: okulda, parkta.",
+"Исходный -den/-ten, откуда и от чего: raftan almak, kahveden hoşlanmak.",
+"Гласная окончания зависит от последней гласной слова: e/a и i/ı/u/ü.",
+"После p, ç, t, k, f, h, s, ş пишется t: raftan, parkta."],
+"Принадлежность и изафет":[
+"Порядок: основа + (мн. число) + принадлежность + падеж.",
+"После гласной: -m, -n, -si, -miz, -niz, -leri. После согласной перед ними нужна гласная: ev-im.",
+"Изафет: firma-nın müdür-ü (директор фирмы). Окончания получают оба слова.",
+"После принадлежности 3 лица перед падежом вставляется n: daire-si-n-i, ön-ü-n-de.",
+"Прилагательное стоит прямо перед своим словом: hükümetin yeni reformları."],
+"Вопросы, var/yok, -mış":[
+"mi/mı/mu/mü пишется отдельно: geliyor musun? geldin mi?",
+"В настоящем и будущем личное окончание идёт после mi: istemiyor musunuz? В прошедшем на -di окончание остаётся у глагола: geldiniz mi?",
+"var значит «есть», yok значит «нет»: sınavım var; kimse yoktu.",
+"-mış: узнала от других или только что обнаружила: taşınmış, ziyaret edecekmişsiniz.",
+"-(y)eyim: «мне сделать?» (gideyim mi?). -(y)elim: «давайте» (söyleyelim)."],
+"Часы и даты":[
+"Который час, после ровного часа: sekizi beş geçiyor (8:05).",
+"Который час, до следующего: dokuza beş var (8:55).",
+"Во сколько: sekizi beş geçe, dokuza beş kala.",
+"Половина: altı buçuk (6:30), но 12:30 это yarım.",
+"Saat kaçta? Во сколько? Kaç saatte? За сколько часов?",
+"Дата: число, месяц, год: on üç Temmuz iki bin yirmi iki."],
+"Лексика: глаголы":[
+"bilmek: знать; anlamak: понимать.",
+"öğrenmek: узнать, выучить; incelemek: изучить, рассмотреть.",
+"geçmek: проходить; geçirmek: проводить (время, отпуск).",
+"gitmek: идти, ехать; girmek: войти; uğramak: заглянуть по пути; taşınmak: переехать."],
+"Перевод на русский":[
+"Сначала найди сказуемое: время и отрицание (-me/-ma).",
+"artık с отрицанием значит «больше не».",
+"-iyor: делает (сейчас); -di: сделал.",
+"-elim: давайте; yanınızda: у вас с собой.",
+"В конце проверь, что переведено каждое слово."]
+};
+T["Тест: изафеты"]=[
+["Английский язык","İngiliz dili","Одноаффиксный изафет: окончание только у второго слова.",["İngiliz dil","İngilizin dili","İngilizin dil"]],
+["Яблочный сок","elma suyu","Относительный изафет; su получает y: suyu.",["elma su","elmanın su","elmalı suyu"]],
+["Автобусная остановка","otobüs durağı","Вид остановки: одноаффиксный, k переходит в ğ.",["otobüsün durak","otobüs durak","otobüslü durağı"]],
+["Рубашка моего брата","kardeşimin gömleği","Есть конкретный владелец: двухаффиксный.",["kardeşim gömleği","kardeşimin gömlek","kardeşim gömlek"]],
+["Деревянный стол","tahta masa","Материал работает как прилагательное: без окончаний.",["tahtanın masası","tahta masası","tahtanın masa"]],
+["Золотое кольцо","altın yüzük","Материал: без окончаний.",["altının yüzüğü","altın yüzüğü","altının yüzük"]],
+["Книга с картинками","resimli kitap","-li: «с чем-то», прилагательное.",["resim kitabı","resmin kitabı","resimli kitabı"]],
+["Городская библиотека","şehir kütüphanesi","Одноаффиксный изафет.",["şehir kütüphane","şehrin kütüphane","şehirli kütüphanesi"]],
+["Окно комнаты Айше","Ayşe’nin odasının penceresi","Цепь: каждый владелец получает -nin.",["Ayşe odasının pencere","Ayşe’nin odanın penceresi","Ayşe’nin odasının pencere"]],
+["Цвет глаз ребёнка","çocuğun gözlerinin rengi","Цепь: çocuğun, gözlerinin, rengi.",["çocuğun gözlerin rengi","çocuğun gözlerinin renk","çocuğun gözleri rengi"]],
+["Старый городской мост","eski şehir köprüsü","Прилагательное перед всем изафетом.",["eskinin şehir köprüsü","eski şehir köprü","eski şehrin köprü"]]];
+T["Тест: падежи с глаголами"]=[
+["Çocuk ___ korkuyor.","köpekten","korkmak + -den",["köpeğe","köpeği","köpekle"]],
+["Her akşam ___ telefon ediyorum.","anneme","telefon etmek + -e",["annemi","annemden","annemde"]],
+["Ablam ___ âşık olmuş.","Kerem’e","âşık olmak + -e",["Kerem’i","Kerem’den","Kerem’de"]],
+["Biz ___ çok güveniyoruz.","sana","güvenmek + -e",["seni","senden","sende"]],
+["Dedem ___ vazgeçti.","sigaradan","vazgeçmek + -den",["sigaraya","sigarayı","sigarada"]],
+["Ali dün ___ aradı.","beni","aramak (звонить, искать) + -i",["bana","benden","bende"]],
+["Öğrenci ___ cevap verdi.","soruya","cevap vermek + -e",["soruyu","sorudan","soruda"]],
+["Bu ___ çok beğendim.","filmi","beğenmek + -i",["filme","filmden","filmde"]],
+["Yarın ___ başlıyoruz.","derslere","başlamak + -e",["dersleri","derslerden","derslerde"]],
+["Onlar hep ___ bahsediyor.","tatilden","bahsetmek + -den",["tatile","tatili","tatilde"]],
+["Kardeşim ___ benziyor.","babama","benzemek + -e",["babamı","babamdan","babamda"]],
+["___ hiç unutmayacağım.","Seni","unutmak + -i",["Sana","Senden","Sende"]]];
+T["Тест: служебные имена"]=[
+["Под столом кошка.","Masanın altında kedi var.","Где: alt-ı-nda.",["Masa altta kedi var.","Masanın altına kedi var.","Masanın altta kedi var."]],
+["Положи сумку на стул.","Çantayı sandalyenin üstüne koy.","Куда: üst-ü-ne.",["Çantayı sandalyenin üstünde koy.","Çantayı sandalyenin üstünden koy.","Çantayı sandalye üste koy."]],
+["Кот вылез из-под кровати.","Kedi yatağın altından çıktı.","Откуда: alt-ı-ndan.",["Kedi yatağın altında çıktı.","Kedi yatağın altına çıktı.","Kedi yatak alttan çıktı."]],
+["Мы перед кинотеатром.","Sinemanın önündeyiz.","ön-ü-nde + -yiz (мы).",["Sinema önümüz.","Sinemanın önüneyiz.","Sinemanın önündesiniz."]],
+["Сядь рядом со мной.","Yanıma otur.","yan-ım-a: ко мне рядом.",["Yanımdan otur.","Benim yanı otur.","Yanım otur."]],
+["Машина стоит между двумя домами.","Araba iki evin arasında duruyor.","ara-sı-nda.",["Araba iki ev arada duruyor.","Araba iki evin arasına duruyor.","Araba iki evin arası duruyor."]],
+["Книги внутри шкафа.","Kitaplar dolabın içinde.","p переходит в b, затем iç-i-nde.",["Kitaplar dolapın içinde.","Kitaplar dolabın içine.","Kitaplar dolap içte."]],
+["Мы гуляем вокруг озера.","Gölün etrafında yürüyoruz.","etraf-ı-nda.",["Göl etrafta yürüyoruz.","Gölün etrafı yürüyoruz.","Gölün etrafına yürüyoruz."]],
+["Аптека напротив школы.","Eczane okulun karşısında.","karşı-sı-nda.",["Eczane okul karşıda.","Eczane okulun karşıda.","Eczane okulun karşısına."]],
+["За моим домом парк.","Evimin arkasında park var.","ev-im-in arka-sı-nda.",["Evim arkada park var.","Evimin arkaya park var.","Evimin arkasından park var."]]];
+H["Тест: изафеты"]=["Двухаффиксный (конкретный владелец): Ali’nin arabası.","Одноаффиксный (вид, тип): çay kaşığı.","Материал и признак: без окончаний (tahta masa, eski ev)."];
+H["Тест: падежи с глаголами"]=H["Падежи и управление"];
+H["Тест: служебные имена"]=["Схема: предмет-(n)in + üst/alt/ön/arka/iç/yan + принадлежность + падеж.","Где: -nde (masanın üstünde). Куда: -ne. Откуда: -nden.","Со мной, с тобой: yanımda, yanında."];
+X["Тест: изафеты"]="Ещё примеры: Türk kahvesi, annemin çantası, cam bardak.";
+X["Тест: падежи с глаголами"]="Ещё примеры: Sana yardım ederim. Seni bekliyorum. Senden hoşlanıyorum.";
+X["Тест: служебные имена"]="Ещё примеры: evin içinde, evin içine, evin içinden.";
+const V="клиент=müşteri;заказ=sipariş;яйцо=yumurta;оливка=zeytin;свежий=taze;другой=başka;корзина=sepet;горшок=saksı;пальто=palto;дверь=kapı;кнопка=düğme;обувь=ayakkabı;колесо=tekerlek;голос, звук=ses;роза=gül;уставший=yorgun;опасный=tehlikeli;толстый=şişman;завистливый=kıskanç;счастливый=mutlu;ленивый=tembel;холостой=bekar;пенсионер=emekli;следить, смотреть сериал=izlemek;заканчиваться=bitmek;идти пешком=yürümek;использовать=kullanmak;встречаться=buluşmak;знакомиться=tanışmak;скучать=özlemek;помогать=yardım etmek;покупки=alışveriş;удовольствие=zevk;рано=erken;официант=garson;пристань=iskele;весна=ilkbahar;осень=sonbahar;бросать=atmak;ждать=beklemek;бояться=korkmak;оставаться=kalmak;садиться в транспорт=binmek;выходить из транспорта=inmek;начинать=başlamak;кухня=mutfak;гостиная=salon;диван=kanepe;холодильник=buzdolabı;качели=salıncak;бассейн=havuz;младенец=bebek;карта=harita;завтрак=kahvaltı;мёд=bal;варенье=reçel;зоопарк=hayvanat bahçesi;нос=burun;ухо=kulak;носки=çorap;задание=ödev;аптека=eczane;праздновать=kutlamak;ферма=çiftlik;поле=tarla;корова=inek;курица=tavuk;деревня=köy;тратить=harcamak;выставка (художественная)=sergi;пожар=yangın;водитель=sürücü;жираф=zürafa;кит=balina;черепаха=kaplumbağa";
+const VN="Лексика из конспектов";
+T[VN]=V.split(';').map(s=>{const [r,t]=s.split('=');return [r,t,'Слово из твоих конспектов: '+r+' = '+t+'.']});
+H[VN]=["На -mak/-mek: начальная форма глагола.","Глаголы учи с падежом: otobüse binmek, otobüsten inmek, köpekten korkmak."];
+X[VN]="Произнеси слово вслух и придумай с ним предложение: это готовит к устному.";
+const rules=(n,title)=>{const d=el('details');d.append(el('summary',title));H[n].forEach(t=>d.append(el('p',t)));return d};
+const app=document.getElementById('app');
+const VB="koymak|класть, ставить|-e;yatmak|лежать|-de;oturmak|сидеть, жить|-de;çalmak|играть на инструменте|-i;fırçalamak|чистить щёткой|-i;temizlemek|убирать, чистить|-i;süpürmek|подметать|-i;silmek|вытирать|-i;kontrol etmek|проверять|-i;ziyaret etmek|навещать|-i;özlemek|скучать по кому-то|-i;aramak|звонить, искать|-i;istemek|хотеть|-i;tanımak|быть знакомым|-i;dinlemek|слушать|-i;anlamak|понимать|-i;getirmek|приносить|-i;hatırlamak|помнить|-i;unutmak|забывать|-i;çağırmak|звать|-i;tebrik etmek|поздравлять|-i;uyandırmak|будить|-i;beklemek|ждать|-i;beğenmek|одобрять, нравиться (мне что-то)|-i;incelemek|изучать, рассматривать|-i;geçirmek|проводить (время)|-i;öğrenmek|узнавать, учить|-i;üzülmek|расстраиваться из-за|-e;sevinmek|радоваться|-e;binmek|садиться в транспорт|-e;karışmak|вмешиваться|-e;anlatmak|рассказывать (кому)|-e;gitmek|идти, ехать|-e;sormak|спрашивать (кого)|-e;girmek|входить|-e;vermek|давать (кому)|-e;söylemek|говорить (кому)|-e;engel olmak|мешать, препятствовать|-e;izin vermek|разрешать|-e;yardım etmek|помогать|-e;âşık olmak|влюбиться|-e;yazmak|писать (кому)|-e;bağırmak|кричать (на кого)|-e;güvenmek|доверять|-e;başlamak|начинать|-e;söz vermek|обещать|-e;telefon etmek|звонить по телефону|-e;cevap vermek|отвечать|-e;benzemek|быть похожим|-e;katılmak|участвовать|-e;teşekkür etmek|благодарить|-e;taşınmak|переезжать|-e;uğramak|заглядывать по пути|-e;inmek|выходить из транспорта|-den;nefret etmek|ненавидеть|-den;bezmek|устать от чего-то|-den;usanmak|пресытиться|-den;kalkmak|вставать (с места)|-den;utanmak|стесняться|-den;bahsetmek|упоминать, говорить о|-den;ayrılmak|уходить, расставаться|-den;vazgeçmek|отказываться|-den;sıkılmak|заскучать от чего-то|-den;faydalanmak|извлекать пользу|-den;şüphelenmek|подозревать|-den;korkmak|бояться|-den;hoşlanmak|испытывать симпатию|-den;alışveriş yapmak|делать покупки (где)|-den;kovmak|выгонять (откуда)|-den;gurur duymak|гордиться|ile".split(';').map(s=>s.split('|'));
+function runVerbs(qs){
+ const queue=mix(qs);let i=0,score=0;
+ const step=()=>{
+  app.replaceChildren(el('button','К темам','',home));
+  if(i>=queue.length){app.append(el('div',`Верно ${score} из ${queue.length}`,'q'),el('button','Пройти ещё раз','',()=>runVerbs(qs)));return}
+  const [v,tr,c]=queue[i];let pickT,pickC,done=false;
+  const group=(label,items,set)=>{const d=el('div');d.append(el('p',label));items.forEach(o=>d.append(el('button',o,'opt',e=>{if(done)return;d.querySelectorAll('button').forEach(b=>b.classList.remove('sel'));e.target.classList.add('sel');set(o)})));app.append(d);return d};
+  app.append(el('div',`Глаголы: ${i+1} из ${queue.length}`),el('div',v,'q'));
+  const others=mix(VB.filter(x=>x[1]!==tr)).slice(0,3).map(x=>x[1]);
+  const g1=group('Перевод',mix([tr,...others]),o=>pickT=o);
+  const g2=group('Падеж',['-i','-e','-de','-den','ile'],o=>pickC=o);
+  const check=el('button','Проверить','',()=>{
+   if(done||!pickT||!pickC)return;done=true;check.remove();
+   const paint=(g,right,pick)=>g.querySelectorAll('button').forEach(b=>{b.classList.remove('sel');if(b.textContent===right)b.classList.add('ok');else if(b.textContent===pick)b.classList.add('bad')});
+   paint(g1,tr,pickT);paint(g2,c,pickC);
+   const ok=pickT===tr&&pickC===c;if(ok){score++;delete wrong['v:'+v]}else wrong['v:'+v]=1;save();
+   app.append(el('div',(ok?'Верно. ':'Правильный ответ. ')+`${v}: ${tr}, управляет ${c}.`,ok?'pen good':'pen'),el('button','Дальше','',()=>{i++;step()}));
+  });
+  app.append(check);
+ };
+ step();
+}
+function verbs(){
+ app.replaceChildren(el('button','К темам','',home),el('h1','Глаголы'),el('div','Выбери перевод и падеж. Указано основное управление: у некоторых глаголов есть и другие.'));
+ const list=el('div','','list');
+ list.append(el('button',`Все глаголы: ${VB.length}`,'',()=>runVerbs(VB)));
+ const w=VB.filter(x=>wrong['v:'+x[0]]);if(w.length)list.append(el('button',`Мои ошибки: ${w.length}`,'',()=>runVerbs(w)));
+ app.append(list,el('div','Шпаргалка','q'));
+ ['-i','-e','-de','-den','ile'].forEach(c=>{const d=el('details');d.append(el('summary',c),el('p',VB.filter(x=>x[2]===c).map(x=>x[0]+' ('+x[1]+')').join('; ')));app.append(d)});
+}
+let wrong={};try{wrong=JSON.parse(localStorage.getItem('tr-wrong'))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem('tr-wrong',JSON.stringify(wrong))}catch(e){}};
+const el=(tag,text,cls,fn)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;if(fn)n.onclick=fn;return n};
+const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const norm=s=>s.toLocaleLowerCase('tr').replace(/[.,!?’']/g,'').replace(/\s+/g,' ').trim();
+const all=()=>Object.values(T).flat();
+function home(){
+ app.replaceChildren(el('h1','Красная ручка'),el('div','Выбери тему. Ошибки сохраняются для повтора.'),el('button','Вкладка «Глаголы»','opt',verbs));
+ const list=el('div','','list');
+ const add=(name,qs)=>{const b=el('button','','',()=>run(name,qs));b.append(el('span',name),el('span',String(qs.length)));list.append(b)};
+ Object.entries(T).forEach(([n,q])=>add(n,q));
+ add('Всё вперемешку',all());
+ const w=all().filter(q=>wrong[q[0]]);if(w.length)add('Мои ошибки',w);
+ app.append(list,el('div','Объяснения','q'));
+ Object.keys(H).forEach(n=>app.append(rules(n,n)));
+}
+function run(name,qs){
+ const queue=mix(qs);let i=0,score=0;
+ const step=()=>{
+  app.replaceChildren(el('button','К темам','',home));
+  if(i>=queue.length){app.append(el('div',`Верно ${score} из ${queue.length}`,'q'),el('button','Пройти ещё раз','',()=>run(name,qs)));return}
+  const [q,a,why,opts]=queue[i],right=a.split('|');
+  const topic=Object.keys(T).find(n=>T[n].some(x=>x[0]===q));
+  app.append(el('div',`${name}: ${i+1} из ${queue.length}`),rules(topic,'Объяснение темы'),el('div',q,'q'));
+  const box=el('div');app.append(box);
+  const finish=(ok,override)=>{
+   if(ok){score++;delete wrong[q]}else wrong[q]=1;save();
+   const full=q.includes('___')?q.replace('___',right[0]):right[0];
+   const topicName=Object.keys(T).find(n=>T[n].some(x=>x[0]===q));
+   box.append(el('div',(ok?'Верно. ':'Правильный ответ. ')+full,ok?'pen good':'pen'),el('p','Почему: '+why),el('p',X[topicName]));
+   const row=el('div','','row');
+   row.append(el('button','Дальше','',()=>{i++;step()}));
+   if(!ok&&override)row.append(el('button','Мой вариант тоже верный','',()=>{score++;delete wrong[q];save();i++;step()}));
+   box.append(row);
+  };
+  if(opts){
+   mix([a,...opts]).forEach(o=>box.append(el('button',o,'opt',e=>{
+    box.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b.textContent===a)b.classList.add('ok')});
+    if(o!==a)e.target.classList.add('bad');
+    finish(o===a);
+   })));
+  }else{
+   const inp=el('input');inp.placeholder='Напиши по-турецки';inp.autocapitalize='off';inp.autocomplete='off';inp.spellcheck=false;
+   const keys=el('div','','keys');
+   [...'çğıöşü'].forEach(c=>keys.append(el('button',c,'',()=>{if(!inp.disabled){inp.setRangeText(c,inp.selectionStart,inp.selectionEnd,'end');inp.focus()}})));
+   const check=el('button','Проверить','',()=>{
+    if(inp.disabled||!inp.value.trim())return;
+    const ok=right.some(r=>norm(r)===norm(inp.value));
+    inp.disabled=true;check.disabled=true;inp.className=ok?'ok':'bad';finish(ok,true);
+   });
+   inp.onkeydown=e=>{if(e.key==='Enter')check.click()};
+   box.append(inp,keys,check);
+  }
+ };
+ step();
+}
+home();
+</script>
+</body>
+</html>
