@@ -245,7 +245,7 @@ function runVerbs(qs){
    if(done||!pickT||!pickC)return;done=true;check.remove();
    const paint=(g,right,pick)=>g.querySelectorAll('button').forEach(b=>{b.classList.remove('sel');if(b.textContent===right)b.classList.add('ok');else if(b.textContent===pick)b.classList.add('bad')});
    paint(g1,tr,pickT);paint(g2,c,pickC);
-   const ok=pickT===tr&&pickC===c;if(ok){score++;delete wrong['v:'+v]}else wrong['v:'+v]=1;save();
+   const ok=pickT===tr&&pickC===c;if(ok){boom();score++;delete wrong['v:'+v]}else wrong['v:'+v]=1;save();
    app.append(el('div',(ok?'Верно. ':'Правильный ответ. ')+`${v}: ${tr}, управляет ${c}.`,ok?'pen good':'pen'),el('button','Дальше','',()=>{i++;step()}));
   });
   app.append(check);
@@ -256,6 +256,7 @@ function verbs(){
  app.replaceChildren(el('button','К темам','',home),el('h1','Глаголы'),el('div','Выбери перевод и падеж. Указано основное управление: у некоторых глаголов есть и другие.'));
  const list=el('div','','list');
  list.append(el('button',`Все глаголы: ${VB.length}`,'',()=>runVerbs(VB)));
+ list.append(el('button',`${VS}: ${T[VS].length}`,'',()=>run(VS,T[VS])));
  const w=VB.filter(x=>wrong['v:'+x[0]]);if(w.length)list.append(el('button',`Мои ошибки: ${w.length}`,'',()=>runVerbs(w)));
  app.append(list,el('div','Шпаргалка','q'));
  ['-i','-e','-de','-den','ile'].forEach(c=>{const d=el('details');d.append(el('summary',c),el('p',VB.filter(x=>x[2]===c).map(x=>x[0]+' ('+x[1]+')').join('; ')));app.append(d)});
@@ -266,8 +267,80 @@ const el=(tag,text,cls,fn)=>{const n=document.createElement(tag);if(text)n.textC
 const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 const norm=s=>s.toLocaleLowerCase('tr').replace(/[.,!?’']/g,'').replace(/\s+/g,' ').trim();
 const all=()=>Object.values(T).flat();
+const IZ=['Изафет: аффиксы','Изафет: перевод','Изафет: определи тип'];
+const A=(q,a,p,o)=>[q,a,'Полностью: '+p+'.',o];
+T[IZ[0]]=[
+A('Banyo… kapı… (дверь ванной)','-nun / -sı','banyonun kapısı',['-un / -sı','-nun / -ı','-yun / -yı']),
+A('Televizyon… kumanda… (пульт этого телевизора)','-un / -sı','televizyonun kumandası',['-nun / -sı','-un / —','— / -ı']),
+A('Ali’… baba… araba… (машина отца Али)','-nin / -sının / -sı','Ali’nin babasının arabası',['-nin / -nın / -sı','-nin / -sı / -sı','-in / -sının / -yı']),
+A('Taş… köprü… (каменный мост)','— / —','taş köprü',['-ın / -sü','— / -sü','-ın / —']),
+A('Çocu… oda… (комната ребёнка)','-ğun / -sı','çocuğun odası',['-kun / -sı','-ğun / -ı','-ğu / -sı']),
+A('Deniz… su… (морская вода)','— / -yu','deniz suyu',['-in / -yu','— / -su','-li / —']),
+A('Kol… saat… (наручные часы)','— / -i','kol saati',['-un / -i','— / —','-lu / —']),
+A('Ağaç… yaprak… (листья этого дерева)','-ın / -ları','ağacın yaprakları (ç переходит в c)',['— / -lar','-ın / -lar','-nın / -ları']),
+A('Üniversite… kütüphane… kapı… (дверь библиотеки университета)','-nin / -sinin / -sı','üniversitenin kütüphanesinin kapısı',['-nin / -nin / -sı','-nin / -si / -sı','-in / -sinin / -ı']),
+A('Annem… arkadaş… ev… (дом подруги моей мамы)','-in / -ının / -i','annemin arkadaşının evi',['-in / -ın / -i','-nin / -ının / -i','-in / -sının / -i'])];
+const P=(q,a,why,o)=>[q,a,why,o];
+T[IZ[1]]=[
+P('Мужская рубашка','erkek gömleği','Вид рубашки: одноаффиксный.',['erkeğin gömleği','erkek gömlek','erkeğin gömlek']),
+P('Рубашка этого мужчины','adamın gömleği','Конкретный владелец: двухаффиксный.',['adam gömleği','adamın gömlek','adam gömlek']),
+P('Зубная щётка','diş fırçası','Назначение: одноаффиксный.',['dişin fırçası','diş fırça','dişli fırça']),
+P('Шерстяной свитер','yün kazak','Материал: без окончаний.',['yünün kazağı','yün kazağı','yünün kazak']),
+P('Двухэтажный дом','iki katlı ev','-lı делает прилагательное.',['iki katın evi','iki kat evi','iki katlı evi']),
+P('Стакан чая','bir bardak çay','Мера: без окончаний.',['çay bardağı','bir çayın bardağı','bardaklı çay']),
+P('Чайный стакан','çay bardağı','Стакан для чая: одноаффиксный.',['bir bardak çay','çayın bardak','çaylı bardak']),
+P('Крыша нашего дома','evimizin çatısı','ev-imiz-in çatı-sı.',['evimiz çatı','evimizin çatı','ev çatımız']),
+P('Ключ от двери моей комнаты','odamın kapısının anahtarı','Цепь из трёх слов.',['odamın kapı anahtar','odam kapısının anahtarı','odamın kapının anahtarı']),
+P('Новая машина моего дяди','amcamın yeni arabası','Прилагательное стоит перед своим словом.',['yeni amcamın arabası','amcam yeni arabası','amcamın yeni araba'])];
+const K=['Двухаффиксный','Одноаффиксный','Безаффиксный','Изафетная цепь'];
+T[IZ[2]]=[['kapının kolu',0],['kapı kolu',1],['demir kapı',2],['evin kapısının kolu',3],['Ankara Kalesi',1],['annemin çantası',0],['cam bardak',2],['okul müdürünün odası',3],['bahçenin çiçekleri',0],['yaz günü',1]].map(([q,n])=>[q,K[n],'Смотри, какие слова получили окончания и сколько звеньев.',K.filter((_,i)=>i!==n)]);
+IZ.forEach(n=>{H[n]=['Двухаффиксный: «чей?», -(n)in + -(s)i: kapının kolu.','Одноаффиксный: вид или название, только -(s)i: kapı kolu.','Безаффиксный: материал или признак: demir kapı.','Цепь: три звена и больше: evin kapısının kolu.'];X[n]='Проверь себя: можно ли спросить «чей?». Если да, нужны оба окончания.'});
+const G=(n,list,rule)=>{T[n]=list;H[n]=[rule];X[n]='Произнеси ответ вслух целиком.'};
+const rows=s=>s.split(';').map(x=>x.split(','));
+// изафеты: 15 владельцев × 12 предметов
+const OW=rows('моей мамы,annem,annemin;моего папы,babam,babamın;моего брата,kardeşim,kardeşimin;учителя,öğretmen,öğretmenin;студента,öğrenci,öğrencinin;врача,doktor,doktorun;директора,müdür,müdürün;моего соседа,komşum,komşumun;моего друга,arkadaşım,arkadaşımın;Али,Ali,Ali’nin;Айше,Ayşe,Ayşe’nin;ребёнка,çocuk,çocuğun;женщины,kadın,kadının;мужчины,adam,adamın;гостя,misafir,misafirin');
+const TH=rows('Сумка,çanta,çantası;Ручка,kalem,kalemi;Книга,kitap,kitabı;Комната,oda,odası;Машина,araba,arabası;Телефон,telefon,telefonu;Ключ,anahtar,anahtarı;Тетрадь,defter,defteri;Шляпа,şapka,şapkası;Дом,ev,evi;Компьютер,bilgisayar,bilgisayarı;Очки,gözlük,gözlüğü');
+const IG='Изафет: чей? (180)';
+G(IG,OW.flatMap(([r,o,og])=>TH.map(([tr,t,tp])=>[`${tr} ${r}`,`${og} ${tp}`,'Чей? Владелец в родительном, предмет с принадлежностью.',[`${og} ${t}`,`${o} ${t}`]])),'Владелец -(n)in + предмет -(s)i.');
+IZ.push(IG);
+// глаголы в предложениях: 23 глагола × 8 слов
+const PP=rows('Ali,Ali’yi,Ali’ye,Ali’den,Ali’de;Ayşe,Ayşe’yi,Ayşe’ye,Ayşe’den,Ayşe’de;Murat,Murat’ı,Murat’a,Murat’tan,Murat’ta;annem,annemi,anneme,annemden,annemde;babam,babamı,babama,babamdan,babamda;kardeşim,kardeşimi,kardeşime,kardeşimden,kardeşimde;öğretmenim,öğretmenimi,öğretmenime,öğretmenimden,öğretmenimde;arkadaşım,arkadaşımı,arkadaşıma,arkadaşımdan,arkadaşımda');
+const PV=rows('bekliyorum,1;arıyorum,1;özlüyorum,1;unutmuyorum,1;tanıyorum,1;dinliyorum,1;anlıyorum,1;hatırlıyorum,1;ziyaret ediyorum,1;güveniyorum,2;yardım ediyorum,2;mesaj yazıyorum,2;soru soruyorum,2;teşekkür ediyorum,2;telefon ediyorum,2;benziyorum,2;korkuyorum,3;bahsediyorum,3;haber alıyorum,3;utanıyorum,3;şüpheleniyorum,3;yardım istiyorum,3;ödünç para alıyorum,3');
+const VS='Глаголы в предложениях';
+G(VS,PV.flatMap(([v,c])=>PP.map(p=>[`___ ${v}. (${p[0]})`,p[+c],`${v}: ${['','винительный','дательный','исходный'][c]} падеж.`,[1,2,3,4].filter(k=>k!==+c).map(k=>p[k])])),'Падеж зависит от глагола.');
+// куда, где, откуда
+const PL=rows('в школу,в школе,из школы,okula,okulda,okuldan;домой,дома,из дома,eve,evde,evden;в парк,в парке,из парка,parka,parkta,parktan;в магазин,в магазине,из магазина,markete,markette,marketten;в университет,в университете,из университета,üniversiteye,üniversitede,üniversiteden;в больницу,в больнице,из больницы,hastaneye,hastanede,hastaneden;в кино,в кинотеатре,из кинотеатра,sinemaya,sinemada,sinemadan;в музей,в музее,из музея,müzeye,müzede,müzeden;в библиотеку,в библиотеке,из библиотеки,kütüphaneye,kütüphanede,kütüphaneden;в отель,в отеле,из отеля,otele,otelde,otelden;в банк,в банке,из банка,bankaya,bankada,bankadan;в аптеку,в аптеке,из аптеки,eczaneye,eczanede,eczaneden;в кафе (куда?),в кафе (где?),из кафе,kafeye,kafede,kafeden;в ресторан,в ресторане,из ресторана,lokantaya,lokantada,lokantadan;в офис,в офисе,из офиса,ofise,ofiste,ofisten;в деревню,в деревне,из деревни,köye,köyde,köyden;в город,в городе,из города,şehre,şehirde,şehirden;в сад,в саду,из сада,bahçeye,bahçede,bahçeden;в Анкару,в Анкаре,из Анкары,Ankara’ya,Ankara’da,Ankara’dan;в Москву,в Москве,из Москвы,Moskova’ya,Moskova’da,Moskova’dan');
+G('Куда, где, откуда',PL.flatMap(p=>[0,1,2].map(i=>[p[i],p[i+3],'Куда: -(y)e; где: -de; откуда: -den.',[0,1,2].filter(k=>k!==i).map(k=>p[k+3])])),'Куда: -(y)e. Где: -de/-te. Откуда: -den/-ten.');
+// часы
+const HR=rows('bir,biri,bire;iki,ikiyi,ikiye;üç,üçü,üçe;dört,dördü,dörde;beş,beşi,beşe;altı,altıyı,altıya;yedi,yediyi,yediye;sekiz,sekizi,sekize;dokuz,dokuzu,dokuza;on,onu,ona;on bir,on biri,on bire;on iki,on ikiyi,on ikiye');
+G('Часы: большая тренировка',HR.flatMap(([n,a,d],i)=>{const h=i+1,nx=HR[h%12],prev=i||12;
+ const q=(s,r,o)=>[s,r,'После часа: винительный + geçiyor / geçe. До часа: дательный + var / kala.',o];
+ return [
+ q(`Сейчас ${h}:05.`,`${a} beş geçiyor`,[`${d} beş var`,`${nx[1]} beş geçiyor`]),
+ q(`Сейчас ${h}:20.`,`${a} yirmi geçiyor`,[`${d} yirmi var`,`${nx[1]} yirmi geçiyor`]),
+ q(`Сейчас ${h}:15.`,`${a} çeyrek geçiyor`,[`${d} çeyrek var`,`${nx[1]} çeyrek geçiyor`]),
+ q(`Сейчас ${prev}:50.`,`${d} on var`,[`${a} on geçiyor`,`${nx[2]} on var`]),
+ q(`Сейчас ${prev}:45.`,`${d} çeyrek var`,[`${a} çeyrek geçiyor`,`${nx[2]} çeyrek var`]),
+ q(`Сейчас ${h}:30.`,h===12?'saat yarım':`saat ${n} buçuk`,[`saat ${nx[0]} buçuk`,h===12?'saat on iki buçuk':`saat ${n} yarım`]),
+ q(`Во сколько? В ${h}:10.`,`${a} on geçe`,[`${d} on kala`,`${a} on geçiyor`]),
+ q(`Во сколько? В ${prev}:55.`,`${d} beş kala`,[`${a} beş geçe`,`${d} beş var`])];}),'geçiyor/var: который час. geçe/kala: во сколько.');
+function boom(){
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ [[.25,.3,0],[.75,.25,150],[.5,.55,300]].forEach(([x,y,t])=>setTimeout(()=>{for(let k=0;k<28;k++){
+  const s=el('i'),an=k/28*6.283,r=60+Math.random()*90;
+  s.style.cssText=`position:fixed;left:${x*100}%;top:${y*100}%;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:99;background:hsl(${Math.random()*360},95%,58%)`;
+  document.body.append(s);
+  s.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(an)*r}px,${Math.sin(an)*r+40}px) scale(.3)`,opacity:0}],{duration:900,easing:'cubic-bezier(.1,.7,.3,1)',fill:'forwards'}).onfinish=()=>s.remove();
+ }},t));
+}
+function izafet(){
+ app.replaceChildren(el('button','К темам','',home),el('h1','Изафеты'));
+ const list=el('div','','list');
+ [...IZ,'Тест: изафеты','Принадлежность и изафет'].forEach(n=>list.append(el('button',`${n}: ${T[n].length}`,'',()=>run(n,T[n]))));
+ app.append(list,rules(IZ[0],'Правило'));
+}
 function home(){
- app.replaceChildren(el('h1','Красная ручка'),el('div','Выбери тему. Ошибки сохраняются для повтора.'),el('button','Вкладка «Глаголы»','opt',verbs));
+ app.replaceChildren(el('h1','Красная ручка'),el('div','Выбери тему. Ошибки сохраняются для повтора.'),el('button','Вкладка «Глаголы»','opt',verbs),el('button','Вкладка «Изафеты»','opt',izafet));
  const list=el('div','','list');
  const add=(name,qs)=>{const b=el('button','','',()=>run(name,qs));b.append(el('span',name),el('span',String(qs.length)));list.append(b)};
  Object.entries(T).forEach(([n,q])=>add(n,q));
@@ -277,7 +350,7 @@ function home(){
  Object.keys(H).forEach(n=>app.append(rules(n,n)));
 }
 function run(name,qs){
- const queue=mix(qs);let i=0,score=0;
+ const queue=mix(qs).slice(0,20);let i=0,score=0;
  const step=()=>{
   app.replaceChildren(el('button','К темам','',home));
   if(i>=queue.length){app.append(el('div',`Верно ${score} из ${queue.length}`,'q'),el('button','Пройти ещё раз','',()=>run(name,qs)));return}
@@ -286,7 +359,7 @@ function run(name,qs){
   app.append(el('div',`${name}: ${i+1} из ${queue.length}`),rules(topic,'Объяснение темы'),el('div',q,'q'));
   const box=el('div');app.append(box);
   const finish=(ok,override)=>{
-   if(ok){score++;delete wrong[q]}else wrong[q]=1;save();
+   if(ok){boom();score++;delete wrong[q]}else wrong[q]=1;save();
    const full=q.includes('___')?q.replace('___',right[0]):right[0];
    const topicName=Object.keys(T).find(n=>T[n].some(x=>x[0]===q));
    box.append(el('div',(ok?'Верно. ':'Правильный ответ. ')+full,ok?'pen good':'pen'),el('p','Почему: '+why),el('p',X[topicName]));
