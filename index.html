@@ -31,6 +31,7 @@ summary{cursor:pointer;font-weight:600}
 details p{margin:8px 0}
 .pen.good{color:var(--green);font-weight:700}
 .sel{outline:3px solid var(--ink);outline-offset:-3px;font-weight:700}
+.petbtn{display:block;width:100%;margin:14px 0;padding:18px;border-radius:40px;border:3px solid #fff;background:linear-gradient(135deg,#ff6f91,#c4202c);color:#fff;font-size:22px;font-weight:800;box-shadow:0 6px 18px rgba(196,32,44,.45)}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -245,7 +246,7 @@ function runVerbs(qs){
    if(done||!pickT||!pickC)return;done=true;check.remove();
    const paint=(g,right,pick)=>g.querySelectorAll('button').forEach(b=>{b.classList.remove('sel');if(b.textContent===right)b.classList.add('ok');else if(b.textContent===pick)b.classList.add('bad')});
    paint(g1,tr,pickT);paint(g2,c,pickC);
-   const ok=pickT===tr&&pickC===c;if(ok){boom();score++;delete wrong['v:'+v]}else wrong['v:'+v]=1;save();
+   const ok=pickT===tr&&pickC===c;if(ok){hit();boom();score++;delete wrong['v:'+v]}else{miss();wrong['v:'+v]=1}save();
    app.append(el('div',(ok?'Верно. ':'Правильный ответ. ')+`${v}: ${tr}, управляет ${c}.`,ok?'pen good':'pen'),el('button','Дальше','',()=>{i++;step()}));
   });
   app.append(check);
@@ -350,13 +351,64 @@ const GN=['demirin','tahtanın','camın','altının','gümüşün','plastiğin']
 more('Изафет: перевод',MA.flatMap((m,i)=>MT.map(([r,g,b,p])=>[`${m[+g]} ${r}`,`${m[3]} ${b}`,'Материал: без окончаний.',[`${GN[i]} ${p}`,`${m[3]} ${p}`,`${GN[i]} ${b}`]])));
 more('Изафет: определи тип',OW.slice(9,12).flatMap(o=>TH.slice(0,4).map(t=>[`${o[2]} ${t[2]}`,0])).concat(FR.slice(0,3).flatMap(f=>FT.slice(0,5).map(t=>[`${f[2]} ${t[3]}`,1])),MA.slice(1,4).flatMap(m=>MT.slice(1,5).map(t=>[`${m[3]} ${t[2]}`,2])),OW.slice(3,6).flatMap(o=>TH.slice(3,7).map(t=>{const v=t[2].match(/[aıeiouöü]/g).pop();return [`${o[2]} ${t[2]}${'aı'.includes(v)?'nın':'ei'.includes(v)?'nin':'ou'.includes(v)?'nun':'nün'} rengi`,3]}))).map(([q,n])=>[q,K[n],'Считай слова с окончаниями.',K.filter((_,i)=>i!==n)]));
 }
+const PET={pts:0,kind:'',food:60,water:60,clean:60,happy:60,t:Date.now(),items:{}};
+const load=v=>{try{const d=JSON.parse(v);if(d&&(d.s||0)>=(PET.s||0))Object.assign(PET,d);PET.items=PET.items||{}}catch(e){}};
+try{load(localStorage.getItem('tr-pet'))}catch(e){}
+const cloud=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.isVersionAtLeast&&Telegram.WebApp.isVersionAtLeast('6.9')?Telegram.WebApp.CloudStorage:null;
+const keep=()=>{PET.s=Date.now();const v=JSON.stringify(PET);try{localStorage.setItem('tr-pet',v)}catch(e){}if(cloud)cloud.setItem('pet',v)};
+if(cloud)cloud.getItem('pet',(e,v)=>{if(v){load(v);show()}});
+const eye=(x,y)=>`<circle cx="${x}" cy="${y}" r="5" fill="#222"/><circle cx="${x+1.5}" cy="${y-1.5}" r="1.6" fill="#fff"/>`;
+const ART={
+dog:`<path d="M190 165q35-5 30-40" stroke="#2b1d14" stroke-width="11" fill="none" stroke-linecap="round"/><ellipse cx="150" cy="165" rx="48" ry="38" fill="#2b1d14"/><ellipse cx="150" cy="175" rx="27" ry="27" fill="#a96a35"/><circle cx="150" cy="105" r="40" fill="#2b1d14"/><ellipse cx="108" cy="108" rx="14" ry="31" fill="#6e4222" transform="rotate(18 108 108)"/><ellipse cx="192" cy="108" rx="14" ry="31" fill="#6e4222" transform="rotate(-18 192 108)"/><ellipse cx="150" cy="122" rx="25" ry="19" fill="#b9783f"/>${eye(134,98)}${eye(166,98)}<ellipse cx="150" cy="113" rx="9" ry="6" fill="#111"/><path d="M143 127q7 16 14 0z" fill="#f47c8c"/><ellipse cx="128" cy="200" rx="16" ry="9" fill="#a96a35"/><ellipse cx="172" cy="200" rx="16" ry="9" fill="#a96a35"/>`,
+cat:`<g stroke="#9aa0b5" stroke-width="2" fill="#fff"><path d="M188 190q48 0 34-55-14-3-12 8 8 30-25 30z"/><ellipse cx="150" cy="168" rx="40" ry="37"/><path d="M115 95l-3-45 33 24zM185 95l3-45-33 24z"/><circle cx="150" cy="106" r="39"/><ellipse cx="131" cy="202" rx="15" ry="8"/><ellipse cx="169" cy="202" rx="15" ry="8"/></g><path d="M119 80l-2-20 16 12zM181 80l2-20-16 12z" fill="#f7b6c2"/>${eye(135,103)}${eye(165,103)}<path d="M145 116h10l-5 6z" fill="#f47c8c"/><path d="M150 122q-6 8-12 2M150 122q6 8 12 2M122 116l-30-5M122 124l-30 5M178 116l30-5M178 124l30 5" stroke="#777" fill="none" stroke-width="1.5"/>`,
+ham:`<circle cx="120" cy="105" r="15" fill="#d9964e"/><circle cx="180" cy="105" r="15" fill="#d9964e"/><circle cx="120" cy="106" r="7" fill="#f7b6c2"/><circle cx="180" cy="106" r="7" fill="#f7b6c2"/><ellipse cx="150" cy="148" rx="50" ry="48" fill="#e8a85c"/><ellipse cx="150" cy="168" rx="34" ry="26" fill="#fff4e0"/><ellipse cx="128" cy="147" rx="16" ry="13" fill="#fff4e0"/><ellipse cx="172" cy="147" rx="16" ry="13" fill="#fff4e0"/>${eye(134,128)}${eye(166,128)}<circle cx="150" cy="140" r="4" fill="#f47c8c"/><path d="M144 148q6 5 12 0" stroke="#7a4a20" fill="none" stroke-width="2"/><ellipse cx="138" cy="166" rx="7" ry="10" fill="#f7c9a0"/><ellipse cx="162" cy="166" rx="7" ry="10" fill="#f7c9a0"/><ellipse cx="128" cy="194" rx="11" ry="6" fill="#f7c9a0"/><ellipse cx="172" cy="194" rx="11" ry="6" fill="#f7c9a0"/>`};
+function age(k){PET.born=PET.born||{};if(!PET.born[k]){PET.born[k]=Date.now();keep()}return Math.max(0,Math.round((new Date().setHours(0,0,0,0)-new Date(PET.born[k]).setHours(0,0,0,0))/864e5))}
+function grown(k){const z=Math.min(1.1,.5+age(k)*.6/9);return `<g transform="translate(150 205) scale(${z}) translate(-150 -205)">${ART[k]}<g transform="translate(150 ${{dog:72,cat:74,ham:106}[k]}) rotate(8)"><path d="M-28 0Q-8-58 40-30Q18-32 28 0Z" fill="#d92b3a"/><rect x="-33" y="-6" width="66" height="13" rx="6.5" fill="#fff" stroke="#d5d9e6"/><circle cx="41" cy="-29" r="9" fill="#fff" stroke="#d5d9e6"/></g></g>`}
+function scene(k){
+ if(k==='ham'){let bars='';for(let x=22;x<=278;x+=23)bars+=`<path d="M${x} 28V205"/>`;return `<rect width="300" height="230" fill="#cfe8f5"/><rect x="12" y="22" width="276" height="188" rx="14" fill="#fdf8ee"/><rect x="12" y="185" width="276" height="28" fill="#e2bd7e"/>${grown('ham')}<g stroke="#8b93a5" stroke-width="2.5" opacity=".75">${bars}<path d="M12 80H288M12 135H288"/></g><rect x="6" y="208" width="288" height="18" rx="7" fill="#e2566a"/><rect x="8" y="16" width="284" height="14" rx="7" fill="#e2566a"/>`}
+ return `<rect width="300" height="230" fill="${k==='dog'?'#f6e3c5':'#d9d3f2'}"/><rect y="170" width="300" height="60" fill="#b98556"/><path d="M0 190H300M0 212H300" stroke="#9c6b40"/><rect x="20" y="24" width="68" height="62" rx="4" fill="#24336b" stroke="#fff" stroke-width="6"/><path d="M54 24v62M20 55h68" stroke="#fff" stroke-width="4"/><circle cx="38" cy="39" r="7" fill="#ffe9a0"/>${grown(k)}`;
+}
+const SHOP=[['bed','🛏️','Лежанка',30],['ball','⚽','Мячик',15],['bowl','🥣','Миска',10],['plant','🪴','Цветок',20],['pic','🖼️','Картина',20],['lamp','🏮','Фонарик',35],['bear','🧸','Мишка',40],['tree','🎄','Ёлочка',50]];
+const PETS={dog:'Собака',cat:'Кошка',ham:'Хомяк'};
+let shopOpen=false;
+function petView(msg){
+ const h=(Date.now()-PET.t)/36e5;['food','water','clean','happy'].forEach(k=>PET[k]=Math.max(0,PET[k]-h*3));PET.t=Date.now();keep();
+ app.replaceChildren(el('button','К темам','',home),el('h1','🐾 Мой питомец'),el('div',`🪙 Баллов: ${PET.pts}`,'q'));
+ const choose=el('div','','row');Object.entries(PETS).forEach(([k,n])=>choose.append(el('button',n,PET.kind===k?'sel':'',()=>{PET.kind=k;keep();petView()})));app.append(choose);
+ if(!PET.kind){app.append(el('div','Кого заведём?','q'));return}
+ app.append(el('div',`🎂 День ${age(PET.kind)+1} вместе. ${age(PET.kind)<9?'Питомец растёт каждый день!':'Питомец уже вырос!'}`));
+ const room=el('div');room.style.cssText='position:relative;margin:12px 0;border-radius:22px;overflow:hidden;border:3px solid var(--red)';
+ room.innerHTML=`<svg viewBox="0 0 300 230" style="display:block;width:100%">${scene(PET.kind)}</svg>`;
+ Object.entries(PET.items).forEach(([id,it])=>{const g=SHOP.find(x=>x[0]===id);if(!g||!it.on)return;
+  const d=el('div',g[1]);d.style.cssText=`position:absolute;left:${it.x}%;top:${it.y}%;transform:translate(-50%,-50%);font-size:44px;touch-action:none;cursor:grab;user-select:none`;
+  let drag=false;d.onpointerdown=e=>{drag=true;d.setPointerCapture(e.pointerId)};
+  d.onpointermove=e=>{if(!drag)return;const r=room.getBoundingClientRect();it.x=Math.min(94,Math.max(6,(e.clientX-r.left)/r.width*100));it.y=Math.min(92,Math.max(8,(e.clientY-r.top)/r.height*100));d.style.left=it.x+'%';d.style.top=it.y+'%'};
+  d.onpointerup=d.onpointercancel=()=>{drag=false;keep()};room.append(d)});
+ const low=Math.min(PET.food,PET.water,PET.clean,PET.happy);
+ app.append(room,el('div',msg||(low<30?'Мне нужна забота 🥺':'Мне с тобой хорошо! 💕'),'pen'),el('button',shopOpen?'🛍️ Закрыть магазин':'🛍️ Магазин','petbtn',()=>{shopOpen=!shopOpen;petView()}));
+ if(shopOpen){app.append(el('p','Купленные вещи перетаскивай пальцем по комнате.'));SHOP.forEach(([id,i,n,c],j)=>{const it=PET.items[id];app.append(el('button',it?`${i} ${n}: ${it.on?'убрать':'поставить'}`:`${i} ${n} · ${c} б.`,'opt',()=>{
+   if(it)it.on=!it.on;else{if(PET.pts<c){petView(`Не хватает баллов: нужно ${c}.`);return}PET.pts-=c;PET.items[id]={on:true,x:12+(j%4)*25,y:j<4?84:62}}
+   keep();show();petView('Как уютно! ✨')}))})}
+ [['food','🍖 Покормить',5,'Сытость','Ом-ном! Teşekkürler!'],['water','💧 Напоить',2,'Вода','Вкусная водичка!'],['clean','🛁 Помыть',15,'Чистота','Чисто и пушисто! ✨'],['happy','🎉 Порадовать',20,'Счастье','Ура! Seni seviyorum!']].forEach(([k,label,cost,name,say])=>{
+  const bar=el('progress');bar.max=100;bar.value=PET[k];bar.style.width='100%';
+  app.append(el('div',`${name}: ${Math.round(PET[k])}%`),bar,el('button',`${label} · ${cost} б.`,'opt',()=>{if(PET.pts<cost){petView(`Не хватает баллов: нужно ${cost}.`);return}PET.pts-=cost;PET[k]=100;keep();show();petView(say)}));
+ });
+}
+window.addEventListener&&window.addEventListener('pagehide',keep);
+let st=0,rec=0,lost=0;try{st=+localStorage.getItem('tr-streak')||0;rec=+localStorage.getItem('tr-record')||0}catch(e){}
+const badge=el('div');badge.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:50;white-space:nowrap;background:var(--card);border:2px solid var(--red);border-radius:20px;padding:4px 12px;font-weight:700;font-size:14px';
+function show(){badge.textContent=`✅ Подряд: ${st} · 🏆 Рекорд: ${rec} · 🪙 ${PET.pts}`;try{localStorage.setItem('tr-streak',st);localStorage.setItem('tr-record',rec)}catch(e){}}
+const hit=()=>{st++;rec=Math.max(rec,st);PET.pts++;keep();show()};
+const miss=()=>{lost=st;st=0;show()};
+const undo=()=>{st=lost};
+document.body.append(badge);show();
 let good=0;
 function gift(n){
- const words=['Ты молодец! Aferin!','Так держать! Harikasın!','Какая умничка! Süpersin!','Вот это успехи! Çok güzel!','Ты справишься с экзаменом! Başaracaksın!','Горжусь твоим упорством! Devam et!','Турецкий тебе покоряется! Mükemmel!'];
+ const words=['Я горжусь тобой! Seninle gurur duyuyorum!','Ты молодец! Aferin!','Так держать! Harikasın!','Какая умничка! Süpersin!','Вот это успехи! Çok güzel!','Ты справишься с экзаменом! Başaracaksın!','Горжусь твоим упорством! Devam et!','Турецкий тебе покоряется! Mükemmel!'];
  const back=el('div');back.style.cssText='position:fixed;inset:0;z-index:98;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(10,15,35,.6)';
  const card=el('div');card.style.cssText='background:var(--card);border:3px solid var(--red);border-radius:18px;padding:24px;text-align:center;max-width:320px';
  const icon=el('div','🎁');icon.style.fontSize='84px';
- card.append(icon,el('div',words[(n/10-1)%words.length],'q'),el('p',`Верных ответов: ${n} 🎄✨`),el('button','Спасибо! Дальше','',()=>back.remove()));
+ card.append(icon,el('div',words[(n/10-1)%words.length],'q'),el('p',`Всего верных: ${n} 🎄✨`),el('button','Спасибо! Дальше','',()=>back.remove()));
  back.append(card);document.body.append(back);
  if(icon.animate)icon.animate([{transform:'scale(.2) rotate(-25deg)'},{transform:'scale(1.3) rotate(12deg)'},{transform:'scale(1)'}],{duration:700});
 }
@@ -389,7 +441,7 @@ function izafet(){
  app.append(list,rules(IZ[0],'Правило'));
 }
 function home(){
- app.replaceChildren(el('h1','🎄 Красная ручка 🎄'),el('div','Выбери тему. Ошибки сохраняются для повтора.'),el('button','Вкладка «Глаголы»','opt',verbs),el('button','Вкладка «Изафеты»','opt',izafet));
+ app.replaceChildren(el('h1','🎄 Красная ручка 🎄'),el('div','Выбери тему. Ошибки сохраняются для повтора.'),el('button','🐾 Мой питомец 🐾','petbtn',()=>petView()),el('button','Вкладка «Глаголы»','opt',verbs),el('button','Вкладка «Изафеты»','opt',izafet));
  const list=el('div','','list');
  const add=(name,qs)=>{const b=el('button','','',()=>run(name,qs));b.append(el('span',name),el('span',String(qs.length)));list.append(b)};
  Object.entries(T).forEach(([n,q])=>add(n,q));
@@ -408,13 +460,13 @@ function run(name,qs){
   app.append(el('div',`${name}: ${i+1} из ${queue.length}`),rules(topic,'Объяснение темы'),el('div',q,'q'));
   const box=el('div');app.append(box);
   const finish=(ok,override)=>{
-   if(ok){boom();score++;delete wrong[q]}else wrong[q]=1;save();
+   if(ok){hit();boom();score++;delete wrong[q]}else{miss();wrong[q]=1}save();
    const full=q.includes('___')?q.replace('___',right[0]):right[0];
    const topicName=Object.keys(T).find(n=>T[n].some(x=>x[0]===q));
    box.append(el('div',(ok?'Верно. ':'Правильный ответ. ')+full,ok?'pen good':'pen'),el('p','Почему: '+why),el('p',X[topicName]));
    const row=el('div','','row');
    row.append(el('button','Дальше','',()=>{i++;step()}));
-   if(!ok&&override)row.append(el('button','Мой вариант тоже верный','',()=>{boom();score++;delete wrong[q];save();i++;step()}));
+   if(!ok&&override)row.append(el('button','Мой вариант тоже верный','',()=>{undo();hit();boom();score++;delete wrong[q];save();i++;step()}));
    box.append(row);
   };
   if(opts){
