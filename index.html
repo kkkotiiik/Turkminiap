@@ -526,6 +526,21 @@ for(const name of [VS,'Тест: падежи с глаголами'])T[name].fo
  if(i>=0){const [inf,tr,me]=VT[i],c=['','винительный (-i)','дательный (-e)','исходный (-den)'][PV[i][1]];item[2]=`${PV[i][0]} = ${me}. Начальная форма: ${inf} (${tr}). Падеж: ${c}.`;return}
  const f=VB.find(([v])=>item[2].startsWith(v));if(f)item[2]=`${f[0]} (${f[1]}) требует ${f[2]}.`;
 });
+const TV=rows('gelmek,приходить,geliyor,geldi,gelecek,gelmiş;gitmek,идти,gidiyor,gitti,gidecek,gitmiş;yapmak,делать,yapıyor,yaptı,yapacak,yapmış;okumak,читать,okuyor,okudu,okuyacak,okumuş;yazmak,писать,yazıyor,yazdı,yazacak,yazmış;almak,брать,alıyor,aldı,alacak,almış;görmek,видеть,görüyor,gördü,görecek,görmüş;beklemek,ждать,bekliyor,bekledi,bekleyecek,beklemiş');
+const PR=['ben','sen','o','biz','siz','onlar'];
+function conj(f,t,p){
+ const v=f.match(/[aıeiouöü]/g).pop(),I={a:'ı','ı':'ı',e:'i',i:'i',o:'u',u:'u','ö':'ü','ü':'ü'}[v],L='l'+('aıou'.includes(v)?'a':'e')+'r',S='s'+I+'n',g=f.slice(0,-1)+'ğ';
+ return [[f+'um',f+'sun',f,f+'uz',f+'sunuz',f+'lar'],[f+'m',f+'n',f,f+'k',f+'n'+I+'z',f+L],[g+I+'m',f+S,f,g+I+'z',f+S+I+'z',f+L],[f+I+'m',f+S,f,f+I+'z',f+S+I+'z',f+L]][t][p];
+}
+const TN=[['настоящее (-iyor)','Действие сейчас или регулярно: -(i)yor + -um, -sun, —, -uz, -sunuz, -lar.'],['прошедшее (-di)','Видела или делала сама: -di/-ti + -m, -n, —, -k, -niz, -ler.'],['будущее (-ecek)','-(y)ecek/-(y)acak. Перед гласной k переходит в ğ: geleceğim.'],['пересказ (-miş)','Узнала от других или только что обнаружила: -miş.']];
+const TT=TN.map(([n,rule],t)=>{const name=`Время: ${n}`;G(name,TV.flatMap(v=>PR.map((who,p)=>{const a=conj(v[2+t],t,p);return [`${who} + ${v[0]} (${v[1]}), ${n}`,a,`${v[0]}: ${v[1]}. ${rule}`,[0,1,2,3].filter(x=>x!==t).map(x=>conj(v[2+x],x,p))]})),rule);return name});
+function tenses(){
+ app.replaceChildren(el('button','К темам','',home),el('h1','Времена'));
+ const list=el('div','','list');
+ TT.forEach(n=>list.append(el('button',`${n}: ${T[n].length}`,'',()=>run(n,T[n]))));
+ list.append(el('button','Все времена вперемешку','',()=>run('Все времена',TT.flatMap(n=>T[n]))));
+ app.append(list,el('div','Правила','q'));TT.forEach(n=>app.append(rules(n,n)));
+}
 function izafet(){
  app.replaceChildren(el('button','К темам','',home),el('h1','Изафеты'));
  const list=el('div','','list');
@@ -533,7 +548,7 @@ function izafet(){
  app.append(list,rules(IZ[0],'Правило'));
 }
 function home(){
- app.replaceChildren(el('h1','🎄 Красная ручка 🎄'),el('div','Выбери тему. Ошибки сохраняются для повтора.'),el('button','🐾 Мой питомец 🐾','petbtn',()=>petView()),el('button','Вкладка «Глаголы»','opt',verbs),el('button','Вкладка «Изафеты»','opt',izafet));
+ app.replaceChildren(el('h1','🎄 Красная ручка 🎄'),el('div','Выбери тему. Ошибки сохраняются для повтора.'),el('button','🐾 Мой питомец 🐾','petbtn',()=>petView()),el('button','Вкладка «Глаголы»','opt',verbs),el('button','Вкладка «Изафеты»','opt',izafet),el('button','Вкладка «Времена»','opt',tenses));
  const list=el('div','','list');
  const add=(name,qs)=>{const b=el('button','','',()=>run(name,qs));b.append(el('span',name),el('span',String(qs.length)));list.append(b)};
  Object.entries(T).forEach(([n,q])=>add(n,q));
@@ -543,13 +558,13 @@ function home(){
  Object.keys(H).forEach(n=>app.append(rules(n,n)));
 }
 function run(name,qs){
- const queue=mix(qs).slice(0,20);let i=0,score=0;
+ const endless=name==='Всё вперемешку';const queue=endless?[...Array(20)].flatMap(()=>mix(qs)):mix(qs).slice(0,20);let i=0,score=0;
  const step=()=>{
   app.replaceChildren(el('button','К темам','',home));
   if(i>=queue.length){app.append(el('div',`Верно ${score} из ${queue.length}`,'q'),el('button','Пройти ещё раз','',()=>run(name,qs)));return}
   const [q,a,why,opts]=queue[i],right=a.split('|');
   const topic=Object.keys(T).find(n=>T[n].some(x=>x[0]===q));
-  app.append(el('div',`${name}: ${i+1} из ${queue.length}`),rules(topic,'Объяснение темы'),el('div',q,'q'));
+  app.append(el('div',endless?`${name}: вопрос ${i+1}`:`${name}: ${i+1} из ${queue.length}`),rules(topic,'Объяснение темы'),el('div',q,'q'));
   const box=el('div');app.append(box);
   const finish=(ok,override)=>{
    if(ok){hit();boom();score++;delete wrong[q]}else{miss();wrong[q]=1}save();
