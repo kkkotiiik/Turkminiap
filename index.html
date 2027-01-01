@@ -36,6 +36,13 @@ details p{margin:8px 0}
 .l2{animation-delay:-.28s}
 @keyframes step{from{transform:rotate(26deg)}to{transform:rotate(-26deg)}}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.side:not(.walking) .leg{animation:none}
+.side.lying .leg{display:none}
+.side.lying{transform:translateY(16px)}
+.side.lying .eye{transform-box:fill-box;transform-origin:center;transform:scaleY(.15)}
+.side.squat{transform-box:fill-box;transform-origin:50% 100%;transform:rotate(-16deg) translateY(6px)}
+.side.eating{animation:eat .45s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:20% 100%}
+@keyframes eat{from{transform:rotate(6deg)}to{transform:rotate(14deg)}}
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand()}</script>
@@ -367,87 +374,109 @@ dog:`<path d="M190 165q35-5 30-40" stroke="#2b1d14" stroke-width="11" fill="none
 cat:`<g stroke="#9aa0b5" stroke-width="2" fill="#fff"><path d="M188 190q48 0 34-55-14-3-12 8 8 30-25 30z"/><ellipse cx="150" cy="168" rx="40" ry="37"/><path d="M115 95l-3-45 33 24zM185 95l3-45-33 24z"/><circle cx="150" cy="106" r="39"/><ellipse cx="131" cy="202" rx="15" ry="8"/><ellipse cx="169" cy="202" rx="15" ry="8"/></g><path d="M119 80l-2-20 16 12zM181 80l2-20-16 12z" fill="#f7b6c2"/>${eye(135,103)}${eye(165,103)}<path d="M145 116h10l-5 6z" fill="#f47c8c"/><path d="M150 122q-6 8-12 2M150 122q6 8 12 2M122 116l-30-5M122 124l-30 5M178 116l30-5M178 124l30 5" stroke="#777" fill="none" stroke-width="1.5"/>`,
 ham:`<circle cx="120" cy="105" r="15" fill="#d9964e"/><circle cx="180" cy="105" r="15" fill="#d9964e"/><circle cx="120" cy="106" r="7" fill="#f7b6c2"/><circle cx="180" cy="106" r="7" fill="#f7b6c2"/><ellipse cx="150" cy="148" rx="50" ry="48" fill="#e8a85c"/><ellipse cx="150" cy="168" rx="34" ry="26" fill="#fff4e0"/><ellipse cx="128" cy="147" rx="16" ry="13" fill="#fff4e0"/><ellipse cx="172" cy="147" rx="16" ry="13" fill="#fff4e0"/>${eye(134,128)}${eye(166,128)}<circle cx="150" cy="140" r="4" fill="#f47c8c"/><path d="M144 148q6 5 12 0" stroke="#7a4a20" fill="none" stroke-width="2"/><ellipse cx="138" cy="166" rx="7" ry="10" fill="#f7c9a0"/><ellipse cx="162" cy="166" rx="7" ry="10" fill="#f7c9a0"/><ellipse cx="128" cy="194" rx="11" ry="6" fill="#f7c9a0"/><ellipse cx="172" cy="194" rx="11" ry="6" fill="#f7c9a0"/>`};
 function age(k){PET.born=PET.born||{};if(!PET.born[k]){PET.born[k]=Date.now();keep()}return Math.max(0,Math.round((new Date().setHours(0,0,0,0)-new Date(PET.born[k]).setHours(0,0,0,0))/864e5))}
+function my(){
+ if(!PET.rooms){PET.rooms={};if(PET.kind)PET.rooms[PET.kind]={items:PET.items,slots:PET.slots,wall:PET.wall,floor:PET.floor}}
+ const r=PET.rooms[PET.kind||'_']=PET.rooms[PET.kind||'_']||{};r.items=r.items||{};r.slots=r.slots||{};return r}
+function stripes(k,view){if(k!=='cat'||((PET.color||{}).cat||0)!==2)return '';
+ const d=view==='sit'?'M138 70l3 16M150 68v20M162 70l-3 16M112 100l14 3M188 100l-14 3M111 158l18 5M110 174l18 2M189 158l-18 5M190 174l-18 2':'M122 137l6 20M140 132l3 22M158 132l-1 22M174 136l-5 20M194 97l3 14M206 97l-1 14';
+ return `<path d="${d}" stroke="#5f6473" stroke-width="5" stroke-linecap="round" fill="none"/>`}
+function tint(s,k){const c=(PET.color||{})[k]||0;if(!c)return s;
+ const map={dog:[['#2b1d14','#a96a35','#6e4222','#b9783f'],['#c9752f','#f3d2a0','#a85a1e','#f3d2a0'],['#6f7480','#d5d8df','#555a66','#c4c8d1'],['#e9cf9f','#fff1d6','#c9a46b','#fff1d6']],cat:[['#fff'],['#f3a655'],['#b8bcc8'],['#6a6674']],ham:[['#e8a85c','#d9964e','#fff4e0','#f7c9a0'],['#f7f2ea','#e3d9cc','#ffffff','#f7c9c9'],['#a9a9b2','#8e8e99','#ececf0','#d8bfc0'],['#d2702a','#b65d1d','#ffe6c4','#f2b48a']]}[k];
+ map[0].forEach((a,i)=>{const to=map[c][i];s=k==='cat'?s.replace(/(?<!r="1.6" )fill="#fff"/g,`fill="${to}"`).replace(/stroke="#fff"/g,`stroke="${to}"`):s.split(a).join(to)});return s}
 function sideArt(k){
  const d={dog:['#2b1d14','#a96a35',''],cat:['#fff','#fff',' stroke="#9aa0b5" stroke-width="2"'],ham:['#e8a85c','#f7c9a0','']}[k],ham=k==='ham';
- const top=ham?182:164,len=ham?23:41;
- const leg=(x,c,n)=>`<rect class="leg l${n}" x="${x}" y="${top}" width="${ham?10:14}" height="${len}" rx="6" fill="${c}"${d[2]}/>`;
- const hat=(x,y)=>`<g transform="translate(${x} ${y}) rotate(12) scale(.75)"><path d="M-28 0Q-8-58 40-30Q18-32 28 0Z" fill="#d92b3a"/><rect x="-33" y="-6" width="66" height="13" rx="6" fill="#fff" stroke="#d5d9e6"/><circle cx="41" cy="-29" r="9" fill="#fff" stroke="#d5d9e6"/></g>`;
- const eye=(x,y)=>`<circle cx="${x}" cy="${y}" r="4.5" fill="#222"/>`;
+ const leg=(x,c,n)=>`<rect class="leg l${n}" x="${x}" y="${ham?182:164}" width="${ham?10:14}" height="${ham?23:41}" rx="6" fill="${c}"${d[2]}/>`;
+ const eye=(x,y)=>`<circle class="eye" cx="${x}" cy="${y}" r="4.5" fill="#222"/>`;
  const legs=leg(108,d[1],2)+leg(164,d[1],1)+leg(126,d[0],1)+leg(182,d[0],2);
- if(ham)return legs+`<ellipse cx="148" cy="166" rx="50" ry="33" fill="#e8a85c"/><ellipse cx="152" cy="182" rx="34" ry="14" fill="#fff4e0"/><circle cx="188" cy="152" r="26" fill="#e8a85c"/><circle cx="178" cy="128" r="10" fill="#d9964e"/><ellipse cx="200" cy="164" rx="15" ry="11" fill="#fff4e0"/>${eye(197,147)}<circle cx="214" cy="157" r="4" fill="#f47c8c"/>${hat(186,128)}`;
- const tail=k==='dog'?'<path d="M108 148q-30-8-30-38" stroke="#2b1d14" stroke-width="11" fill="none" stroke-linecap="round"/>':'<path d="M108 150q-38-6-28-62" stroke="#9aa0b5" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M108 150q-38-6-28-62" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round"/>';
+ if(ham)return legs+`<ellipse cx="148" cy="166" rx="50" ry="33" fill="#e8a85c"/><ellipse cx="152" cy="182" rx="34" ry="14" fill="#fff4e0"/><circle cx="188" cy="152" r="26" fill="#e8a85c"/><circle cx="178" cy="128" r="10" fill="#d9964e"/><ellipse cx="200" cy="164" rx="15" ry="11" fill="#fff4e0"/>${eye(197,147)}<circle cx="214" cy="157" r="4" fill="#f47c8c"/>`;
+ const tail=k==='dog'?'<path d="M108 148q-30-8-30-38" stroke="#2b1d14" stroke-width="11" fill="none" stroke-linecap="round"/>':'<path d="M108 150q-38-6-28-62" stroke="#fff" stroke-width="11" fill="none" stroke-linecap="round"/>';
  const head=k==='dog'?`<circle cx="200" cy="124" r="28" fill="#2b1d14"/><ellipse cx="224" cy="136" rx="20" ry="13" fill="#b9783f"/><ellipse cx="190" cy="132" rx="11" ry="27" fill="#6e4222" transform="rotate(14 190 132)"/><circle cx="242" cy="131" r="6" fill="#111"/>${eye(210,119)}`:`<path d="M178 108l2-36 24 24zM208 96l18-26 2 36z" fill="#fff"${d[2]}/><circle cx="202" cy="124" r="28" fill="#fff"${d[2]}/>${eye(214,120)}<path d="M228 130l-7 6-2-8z" fill="#f47c8c"/><path d="M216 138l30 4M215 133l32-4" stroke="#777"/>`;
- return tail+legs+`<ellipse cx="148" cy="158" rx="50" ry="27" fill="${d[0]}"${d[2]}/>`+head+hat(200,99);
+ return tail+legs+`<ellipse cx="148" cy="158" rx="50" ry="27" fill="${d[0]}"${d[2]}/>`+head;
 }
-function pose(root,walking,left){
+function grown(k){const z=Math.min(1.1,.5+age(k)*.6/9),hat=(x,y,s)=>`<g transform="translate(${x} ${y}) rotate(10) scale(${s})"><path d="M-28 0Q-8-58 40-30Q18-32 28 0Z" fill="#d92b3a"/><rect x="-33" y="-6" width="66" height="13" rx="6" fill="#fefefe" stroke="#d5d9e6"/><circle cx="41" cy="-29" r="9" fill="#fefefe" stroke="#d5d9e6"/></g>`;
+ return `<g transform="translate(150 205) scale(${z*.85}) translate(-150 -205)"><g class="sit">${tint(ART[k],k)}${stripes(k,'sit')}${hat(150,{dog:72,cat:74,ham:106}[k],1)}</g><g class="side" style="display:none"><g>${tint(sideArt(k),k)}${stripes(k,'side')}${hat({dog:200,cat:200,ham:186}[k],{dog:99,cat:99,ham:128}[k],.75)}</g></g></g>`}
+function pose(root,mode,left){
  if(!root||!root.querySelector)return;const sit=root.querySelector('.sit'),side=root.querySelector('.side');if(!sit||!side)return;
- sit.style.display=walking?'none':'';side.style.display=walking?'':'none';
+ sit.style.display=mode?'none':'';side.style.display=mode?'':'none';side.setAttribute('class','side '+(mode||''));
  side.firstElementChild.setAttribute('transform',left?'translate(300 0) scale(-1 1)':'');
 }
-function grown(k){const z=Math.min(1.1,.5+age(k)*.6/9);return `<g transform="translate(150 205) scale(${z}) translate(-150 -205)"><g class="sit">${ART[k]}<g transform="translate(150 ${{dog:72,cat:74,ham:106}[k]}) rotate(8)"><path d="M-28 0Q-8-58 40-30Q18-32 28 0Z" fill="#d92b3a"/><rect x="-33" y="-6" width="66" height="13" rx="6.5" fill="#fff" stroke="#d5d9e6"/><circle cx="41" cy="-29" r="9" fill="#fff" stroke="#d5d9e6"/></g></g><g class="side" style="display:none"><g>${sideArt(k)}</g></g></g>`}
-function scene(k){
- if(k==='ham'){let bars='';for(let x=22;x<=278;x+=23)bars+=`<path d="M${x} 28V205"/>`;return `<rect width="300" height="230" fill="#cfe8f5"/><rect x="12" y="22" width="276" height="188" rx="14" fill="#fdf8ee"/><rect x="12" y="185" width="276" height="28" fill="#e2bd7e"/><path d="M22 198h54l-6 18H28z" fill="#5a8fd6"/><path d="M27 199q22-9 44 0z" fill="#e8d3a2"/><g id="walk">${grown('ham')}</g><g stroke="#8b93a5" stroke-width="2.5" opacity=".75" pointer-events="none">${bars}<path d="M12 80H288M12 135H288"/></g><rect x="6" y="208" width="288" height="18" rx="7" fill="#e2566a"/><rect x="8" y="16" width="284" height="14" rx="7" fill="#e2566a"/>`}
- return `<rect width="300" height="230" fill="${k==='dog'?'#f6e3c5':'#d9d3f2'}"/><rect y="170" width="300" height="60" fill="#b98556"/><path d="M0 190H300M0 212H300" stroke="#9c6b40"/><rect x="20" y="24" width="68" height="62" rx="4" fill="#24336b" stroke="#fff" stroke-width="6"/><path d="M54 24v62M20 55h68" stroke="#fff" stroke-width="4"/><circle cx="38" cy="39" r="7" fill="#ffe9a0"/><path d="M22 198h54l-6 18H28z" fill="#5a8fd6"/><path d="M27 199q22-9 44 0z" fill="#e8d3a2"/><g id="walk">${grown(k)}</g>`;
-}
 const R=(x,y,w,h,f,r=3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`,C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`,D=(d,f,s='none')=>`<path d="${d}" fill="${f}" stroke="${s}" stroke-width="3"/>`;
+const SPOTS={l:['Слева',20,135],r:['Справа',222,135],w:['На стене',205,30]};
+const spotsFor=id=>id==='pic'||id==='lamp'?['w']:['l','r'];
+const WALLS=['#f6e3c5','#d9d3f2','#cfe8d8','#ffd6de','#cfe3fa'],FLOORS=['#b98556','#8d6e63','#9fb4c7','#c99bb0'];
+function scene(k){
+ const wall=my().wall||WALLS[0],floor=my().floor||FLOORS[0],ham=k==='ham';
+ let items='';Object.entries(my().slots||{}).forEach(([s,id])=>{const g=SHOP.find(x=>x[0]===id);if(g&&(!g[4]||g[4]===k))items+=`<svg x="${SPOTS[s][1]}" y="${SPOTS[s][2]}" width="60" height="60" viewBox="0 0 60 60">${g[3]}</svg>`});
+ const bowl=(x,lvl,c)=>D(`M${x} 210h28l-5 14h-18z`,'#e2566a')+(lvl>10?`<ellipse cx="${x+14}" cy="210" rx="12" ry="${2+lvl/30}" fill="${c}"/>`:'');
+ const front=D('M14 206h56l-7 20H21z','#5a8fd6')+D('M19 207q23-9 46 0z','#e8d3a2')+'<g id="poop"></g>'+bowl(228,PET.food,'#a86a32')+bowl(264,PET.water,'#4aa8ff');
+ let bars='';if(ham){for(let x=22;x<=278;x+=23)bars+=`<path d="M${x} 28V205"/>`;bars=`<g stroke="#8b93a5" stroke-width="2" opacity=".55" pointer-events="none">${bars}<path d="M12 80H288M12 135H288"/></g>${R(8,16,284,14,'#e2566a',7)}`}
+ return R(0,0,300,230,wall,0)+R(0,172,300,58,floor,0)+(ham?'':R(20,24,68,62,'#fff')+R(25,29,58,52,'#24336b')+D('M54 29v52M25 55h58','none','#fff')+C(38,42,6,'#ffe9a0'))+items+`<g id="walk">${grown(k)}</g>`+bars+front;
+}
 const SHOP=[
-['bed','Лежанка',30,D('M4 40q26-20 52 0v12H4z','#e2566a')+R(10,36,40,10,'#ffd9de',5)],
-['ball','Мячик',15,C(30,38,17,'#3f7fe0')+D('M14 34q16 12 32 0','none','#fff')],
-['bowl','Миска',10,D('M8 36h44l-7 18H15z','#4bb3a7')+C(24,35,5,'#a86a32')+C(34,34,6,'#a86a32')],
+['bed','Лежанка',30,D('M4 40q26-20 52 0v12H4z','#e2566a')+R(8,42,44,12,'#ffd9de',5)],
+['ball','Мячик',15,C(30,40,16,'#3f7fe0')+D('M15 36q15 12 30 0','none','#fff')],
+['bowl','Корзинка с лакомствами',10,D('M8 36h44l-7 20H15z','#b07a3c')+C(22,34,6,'#e9b35f')+C(34,32,7,'#e9b35f')],
 ['plant','Цветок',20,D('M30 40V18M30 28q-18-2-16-16M30 26q18-2 16-16','none','#2f9b55')+C(30,14,8,'#ff7aa2')+D('M18 38h24l-4 18H22z','#c56b3c')],
 ['pic','Картина',20,R(6,12,48,38,'#c99a3d')+R(10,16,40,30,'#bfe4ff')+D('M10 46l14-18 10 12 6-8 10 14z','#4f9e5c')+C(40,24,4,'#ffd23f')],
 ['lamp','Фонарик',35,D('M30 4v12','none','#555')+R(16,16,28,32,'#ff9f2e',13)+R(20,12,20,6,'#7a3b12')+R(20,46,20,6,'#7a3b12')],
 ['bear','Мишка',40,C(18,14,7,'#a97449')+C(42,14,7,'#a97449')+C(30,24,15,'#a97449')+C(30,46,13,'#a97449')+C(25,22,2,'#222')+C(35,22,2,'#222')+C(30,29,5,'#e8c9a0')],
-['tree','Ёлочка',50,R(26,48,8,10,'#7a4a20')+D('M30 4L14 24h8L10 38h10L6 50h48L40 38h10L38 24h8z','#1f8a4c')+C(24,32,3,'#e33')+C(37,42,3,'#fc3')+C(31,18,3,'#39f')],
+['tree','Ёлочка',50,R(26,48,8,10,'#7a4a20')+D('M30 4L14 24h8L10 38h10L6 50h48L40 38h10L38 24h8z','#1f8a4c')+C(24,32,3,'#e33')+C(37,42,3,'#fc3')],
 ['scratch','Когтеточка',30,R(8,50,44,8,'#8a6d52')+R(24,14,12,38,'#d9b77e')+D('M24 22l12 5M24 31l12 5M24 40l12 5','none','#a8844f')+R(14,8,32,8,'#9b7fd1'),'cat'],
 ['house','Будка',45,R(10,26,40,32,'#c9813f')+D('M4 28L30 6l26 22z','#c4202c')+D('M22 58V44q8-12 16 0v14z','#3a2313'),'dog'],
 ['wheel','Колесо',30,D('M30 6a22 22 0 1 0 .1 0M30 6v44M8 28h44M15 13l30 30M45 13L15 43','none','#e2566a')+D('M18 58l12-30 12 30','none','#555'),'ham']];
-const art=b=>`<svg viewBox="0 0 60 60" style="display:block;width:100%;pointer-events:none">${b}</svg>`;
+const art=b=>`<svg viewBox="0 0 60 60" style="display:block;width:100%">${b}</svg>`;
 const PETS={dog:'Собака',cat:'Кошка',ham:'Хомяк'};
-let shopOpen=false,timer=0;
-function petView(msg){
- clearInterval(timer);
- const h=(Date.now()-PET.t)/36e5;['food','water','clean','happy','toilet'].forEach(k=>PET[k]=Math.max(0,PET[k]-h*3));PET.t=Date.now();keep();
- app.replaceChildren(el('button','К темам','',home),el('h1','🐾 Мой питомец'),el('div',`🪙 Баллов: ${PET.pts}`,'q'));
- const choose=el('div','','row');Object.entries(PETS).forEach(([k,n])=>choose.append(el('button',n,PET.kind===k?'sel':'',()=>{PET.kind=k;keep();petView()})));app.append(choose);
- const k=PET.kind;if(!k){app.append(el('div','Кого заведём?','q'));return}
- app.append(el('div',`🎂 День ${age(k)+1} вместе. Погладь питомца: нажми на него.`));
+let shopOpen=false,setOpen=false,timer=0,later=[];
+function petView(msg,act){
+ clearInterval(timer);later.forEach(clearTimeout);later=[];
+ my().slots=my().slots||{};PET.color=PET.color||{};
+ const h=(Date.now()-PET.t)/36e5;['food','water','clean','happy','toilet'].forEach(s=>PET[s]=Math.max(0,PET[s]-h*3));PET.t=Date.now();keep();
+ app.replaceChildren(el('button','К темам','',home),el('h1','🐾 Мой питомец'));
+ const pick=()=>{const row=el('div','','row');Object.entries(PETS).forEach(([id,n])=>row.append(el('button',n,PET.kind===id?'sel':'',()=>{PET.kind=id;keep();petView()})));return row};
+ const k=PET.kind;if(!k){app.append(el('div','Кого заведём? Выбери друга.','q'),pick());return}
+ app.append(el('div',`🪙 Баллов: ${PET.pts} · 🎂 День ${age(k)+1}`,'q'),el('button',setOpen?'⚙️ Закрыть настройки':'⚙️ Настройки','',()=>{setOpen=!setOpen;petView()}));
+ if(setOpen){const swatch=(title,list,cur,set)=>{const row=el('div','','row');list.forEach((c,i)=>{const b=el('button','',cur===c?'sel':'',()=>{set(c,i);keep();petView()});b.style.cssText=`background:${c};width:46px;height:46px;border-radius:50%`;row.append(b)});app.append(el('p',title),row)};
+  app.append(el('p','Питомец'),pick());
+  const cols={dog:['#2b1d14','#c9752f','#6f7480','#e9cf9f'],cat:['#ffffff','#f3a655','#b8bcc8','#6a6674'],ham:['#e8a85c','#f7f2ea','#a9a9b2','#d2702a']}[k];
+  swatch('Расцветка',cols,cols[PET.color[k]||0],(c,i)=>PET.color[k]=i);
+  swatch('Обои',WALLS,my().wall||WALLS[0],c=>my().wall=c);swatch('Пол',FLOORS,my().floor||FLOORS[0],c=>my().floor=c)}
  const room=el('div');room.style.cssText='position:relative;margin:12px 0;border-radius:22px;overflow:hidden;border:3px solid var(--red)';
  room.innerHTML=`<svg viewBox="0 0 300 230" style="display:block;width:100%">${scene(k)}</svg>`;
- SHOP.forEach(([id,n,c,b,only])=>{const it=PET.items[id];if(!it||!it.on||(only&&only!==k))return;
-  const d=el('div');d.innerHTML=art(b);d.style.cssText=`position:absolute;left:${it.x}%;top:${it.y}%;width:19%;transform:translate(-50%,-50%);touch-action:none;cursor:grab`;
-  let drag=false;d.onpointerdown=e=>{drag=true;d.setPointerCapture(e.pointerId)};
-  d.onpointermove=e=>{if(!drag)return;const r=room.getBoundingClientRect();it.x=Math.min(92,Math.max(8,(e.clientX-r.left)/r.width*100));it.y=Math.min(88,Math.max(12,(e.clientY-r.top)/r.height*100));d.style.left=it.x+'%';d.style.top=it.y+'%'};
-  d.onpointerup=d.onpointercancel=()=>{drag=false;keep()};room.append(d)});
  const say=el('div',msg||(Math.min(PET.food,PET.water,PET.clean,PET.happy,PET.toilet)<30?'Мне нужна забота 🥺':'Мне с тобой хорошо! 💕'),'pen');
- let happyText,happyBar,last=0;
- const bubble=t=>{const b=el('div',t);b.style.cssText='position:absolute;left:50%;top:35%;font-size:34px;pointer-events:none';room.append(b);if(b.animate)b.animate([{opacity:1},{transform:'translateY(-70px)',opacity:0}],{duration:1400,fill:'forwards'}).onfinish=()=>b.remove()};
- const pet=room.querySelector&&room.querySelector('#walk');
- if(pet){pet.style.cssText='cursor:pointer;transition:transform 2.5s ease-in-out';
+ let happyText,happyBar,last=0,x=0,busy=false;
+ const $=s=>room.querySelector&&room.querySelector(s),pet=$('#walk');
+ const wait=(ms,f)=>later.push(setTimeout(()=>{if(room.isConnected)f()},ms));
+ const bubble=t=>{const b=el('div',t);b.style.cssText=`position:absolute;left:${(150+x)/3-4}%;top:35%;font-size:32px;pointer-events:none`;room.append(b);if(b.animate)b.animate([{opacity:1},{transform:'translateY(-60px)',opacity:0}],{duration:1600,fill:'forwards'}).onfinish=()=>b.remove()};
+ const go=(nx,ny,then)=>{busy=true;pose(pet,'walking',nx<x);x=nx;pet.style.transform=`translate(${nx}px,${ny}px)`;wait(2200,then)};
+ const rest=(ms)=>wait(ms,()=>{pose(pet,'');busy=false});
+ const doing={
+  walk:()=>go(Math.round(Math.random()*120-60),0,()=>{pose(pet,'');busy=false}),
+  sleep:()=>{const s=Object.keys(my().slots).find(s=>my().slots[s]==='bed');go(s?SPOTS[s][1]+30-150:0,s?-8:0,()=>{pose(pet,'lying',s==='l');bubble('💤');wait(1500,()=>bubble('💤'));wait(3000,()=>bubble('💤'));rest(6000)})},
+  eat:()=>go(45,8,()=>{pose(pet,'eating');bubble('😋');rest(3500)}),
+  toilet:()=>go(-100,2,()=>{pose(pet,'squat');say.textContent='Тсс… я занят 🙈';wait(2200,()=>{const p=$('#poop');if(p)p.innerHTML=D('M30 210q0-6 7-5q-2-7 7-9q-1 6 6 8q6 2 4 6z','#6b3f1d');go(-40,0,()=>{pose(pet,'');busy=false;wait(1800,()=>{if(p)p.innerHTML='';say.textContent='Лоток чистый! ✨'})})})})};
+ if(pet){pet.style.cssText='cursor:pointer;transition:transform 2.2s linear';
   pet.onclick=()=>{bubble('💖');if(Date.now()-last<2000)return;last=Date.now();PET.happy=Math.min(100,PET.happy+3);keep();if(happyBar){happyBar.value=PET.happy;happyText.textContent=`Счастье: ${Math.round(PET.happy)}%`}};
-  const max=k==='ham'?55:75;let x=0;
-  timer=setInterval(()=>{if(!room.isConnected){clearInterval(timer);return}const a=Math.random();
-   if(a<.6){const nx=Math.round(Math.random()*max*2-max);pose(pet,true,nx<x);x=nx;pet.style.transform=`translateX(${x}px)`;setTimeout(()=>pose(pet,false),2500)}
-   else if(a<.75)bubble('💤');else bubble({dog:['🦴','🎾'],cat:['🐟','🧶'],ham:['🌻','🥜']}[k][a<.88?0:1])},3000);
- }
+  timer=setInterval(()=>{if(!room.isConnected){clearInterval(timer);return}if(busy)return;const a=Math.random();if(a<.45)doing.walk();else if(a<.7)doing.sleep();else if(a<.82)doing.toilet();else bubble({dog:'🦴',cat:'🧶',ham:'🌻'}[k])},4000);
+  if(act&&doing[act])wait(100,doing[act]);}
  app.append(room,say,el('button',shopOpen?'🛍️ Закрыть магазин':'🛍️ Магазин','petbtn',()=>{shopOpen=!shopOpen;petView()}));
- if(shopOpen){app.append(el('p','Купленные вещи перетаскивай пальцем по комнате.'));SHOP.filter(x=>!x[4]||x[4]===k).forEach(([id,n,c,b],j)=>{const it=PET.items[id];
-   const btn=el('button','','opt',()=>{if(it)it.on=!it.on;else{if(PET.pts<c){petView(`Не хватает баллов: нужно ${c}.`);return}PET.pts-=c;PET.items[id]={on:true,x:14+(j%4)*24,y:j<4?82:j<8?62:44}}keep();show();petView('Как уютно! ✨')});
-   const pic=el('span');pic.innerHTML=art(b);pic.style.cssText='display:inline-block;width:42px;vertical-align:middle;margin-right:10px';
-   btn.append(pic,el('span',it?`${n}: ${it.on?'убрать':'поставить'}`:`${n} · ${c} б.`));app.append(btn)})}
- const spend=(c,f)=>{if(PET.pts<c){petView(`Не хватает баллов: нужно ${c}.`);return false}PET.pts-=c;f();keep();show();return true};
- [['food','🍖 Покормить',5,'Сытость','Ом-ном! Teşekkürler!'],['water','💧 Напоить',2,'Вода','Вкусная водичка!'],['clean','🛁 Помыть',15,'Чистота','Чисто и пушисто! ✨'],['happy','🎉 Порадовать',20,'Счастье','Ура! Seni seviyorum!'],['toilet',k==='dog'?'🦮 Выгулять':'🧹 Убрать лоток',k==='dog'?10:5,'Туалет',k==='dog'?'Отличная прогулка! 🌳':'Лоток чистый! ✨']].forEach(([s,label,cost,name,ok])=>{
+ const place=(id,s)=>{Object.keys(my().slots).forEach(o=>{if(my().slots[o]===id)delete my().slots[o]});if(s)my().slots[s]=id;keep();petView()};
+ if(shopOpen)SHOP.filter(g=>!g[4]||g[4]===k).forEach(([id,n,c,b])=>{const card=el('details');card.open=true;const pic=el('span');pic.innerHTML=art(b);pic.style.cssText='display:inline-block;width:42px;vertical-align:middle;margin-right:10px';
+   const title=el('summary');title.append(pic,el('span',my().items[id]?n:`${n} · ${c} б.`));const row=el('div','','row');
+   if(my().items[id]){spotsFor(id).forEach(s=>row.append(el('button',SPOTS[s][0],my().slots[s]===id?'sel':'',()=>place(id,s))));row.append(el('button','Убрать','',()=>place(id)))}
+   else row.append(el('button','Купить','',()=>{if(PET.pts<c){petView(`Не хватает баллов: нужно ${c}.`);return}PET.pts-=c;my().items[id]={own:true};const free=spotsFor(id).find(s=>!my().slots[s]);show();place(id,free||spotsFor(id)[0])}));
+   card.append(title,row);app.append(card)});
+ const dog=k==='dog';
+ [['food','🍖 Покормить',5,'Сытость','Ом-ном! Teşekkürler!','eat'],['water','💧 Напоить',2,'Вода','Вкусная водичка!','eat'],['clean','🛁 Помыть',15,'Чистота','Чисто и пушисто! ✨'],['happy','🎉 Порадовать',20,'Счастье','Ура! Seni seviyorum!'],['toilet',dog?'🦮 Выгулять':'🚽 В лоток',dog?10:5,'Туалет',dog?'Отличная прогулка! 🌳':'Иду в лоток!',dog?'':'toilet']].forEach(([s,label,cost,name,ok,anim])=>{
   const text=el('div',`${name}: ${Math.round(PET[s])}%`),bar=el('progress');bar.max=100;bar.value=PET[s];bar.style.width='100%';
   if(s==='happy'){happyText=text;happyBar=bar}
   app.append(text,bar,el('button',`${label} · ${cost} б.`,'opt',()=>{
-   const walk=s==='toilet'&&k==='dog';
-   if(!spend(cost,()=>{PET[s]=100;if(walk)PET.happy=Math.min(100,PET.happy+25)}))return;
-   if(!walk){petView(ok);return}
-   clearInterval(timer);
+   if(PET.pts<cost){petView(`Не хватает баллов: нужно ${cost}.`);return}
+   const walk=s==='toilet'&&dog;PET.pts-=cost;PET[s]=100;if(walk)PET.happy=Math.min(100,PET.happy+25);keep();show();
+   if(!walk){petView(ok,anim);if(room.scrollIntoView)app.scrollIntoView();return}
+   clearInterval(timer);later.forEach(clearTimeout);
    room.innerHTML=`<svg viewBox="0 0 300 230" style="display:block;width:100%">${R(0,0,300,230,'#bfe4ff',0)+R(0,165,300,65,'#6fbf63',0)+C(255,40,22,'#ffd23f')+R(38,110,12,60,'#7a4a20')+C(44,95,32,'#2f9b55')+R(0,198,300,22,'#e6d3ad',0)}<g id="go">${grown(k)}</g></svg>`;
-   const g=room.querySelector&&room.querySelector('#go');if(g&&g.animate)g.animate([{transform:'translateX(-150px)'},{transform:'translateX(150px)'},{transform:'translateX(-60px)'},{transform:'translateX(0)'}],{duration:5000});
-   pose(g,true,false);setTimeout(()=>pose(g,true,true),1650);setTimeout(()=>pose(g,true,false),3350);say.textContent='Гуляем! 🐕';if(room.scrollIntoView)room.scrollIntoView({behavior:'smooth',block:'center'});
-   setTimeout(()=>{if(room.isConnected)petView(ok)},5200);
+   const g=$('#go');if(g&&g.animate)g.animate([{transform:'translateX(-150px)'},{transform:'translateX(150px)'},{transform:'translateX(-60px)'},{transform:'translateX(0)'}],{duration:5000});
+   pose(g,'walking');wait(1650,()=>pose(g,'walking',true));wait(3350,()=>pose(g,'walking'));say.textContent='Гуляем! 🐕';if(room.scrollIntoView)room.scrollIntoView({block:'center'});wait(5200,()=>petView(ok));
   }));
  });
 }
@@ -491,6 +520,12 @@ function decor(){
  for(let i=0;i<22;i++){const f=add('❄',`position:fixed;top:-20px;left:${Math.random()*96}%;color:#8fb8ff;opacity:.6;font-size:${10+Math.random()*12}px`);f.animate([{transform:'translateY(0)'},{transform:'translate(30px,105vh)'}],{duration:7000+Math.random()*7000,delay:-Math.random()*9000,iterations:Infinity})}
 }
 decor();
+const VT='beklemek,ждать,я жду;aramak,звонить / искать,я звоню;özlemek,скучать,я скучаю;unutmamak,не забывать,я не забываю;tanımak,быть знакомым,я знаю (человека);dinlemek,слушать,я слушаю;anlamak,понимать,я понимаю;hatırlamak,помнить,я помню;ziyaret etmek,навещать,я навещаю;güvenmek,доверять,я доверяю;yardım etmek,помогать,я помогаю;mesaj yazmak,писать сообщение,я пишу сообщение;soru sormak,задавать вопрос,я задаю вопрос;teşekkür etmek,благодарить,я благодарю;telefon etmek,звонить по телефону,я звоню;benzemek,быть похожим,я похож(а);korkmak,бояться,я боюсь;bahsetmek,говорить о / упоминать,я говорю о;haber almak,получать вести,я получаю вести;utanmak,стесняться,я стесняюсь;şüphelenmek,подозревать,я подозреваю;yardım istemek,просить помощи,я прошу помощи;ödünç para almak,брать деньги в долг,я беру в долг'.split(';').map(s=>s.split(','));
+for(const name of [VS,'Тест: падежи с глаголами'])T[name].forEach(item=>{
+ const i=PV.findIndex(([v])=>item[0].startsWith(`___ ${v}.`));
+ if(i>=0){const [inf,tr,me]=VT[i],c=['','винительный (-i)','дательный (-e)','исходный (-den)'][PV[i][1]];item[2]=`${PV[i][0]} = ${me}. Начальная форма: ${inf} (${tr}). Падеж: ${c}.`;return}
+ const f=VB.find(([v])=>item[2].startsWith(v));if(f)item[2]=`${f[0]} (${f[1]}) требует ${f[2]}.`;
+});
 function izafet(){
  app.replaceChildren(el('button','К темам','',home),el('h1','Изафеты'));
  const list=el('div','','list');
