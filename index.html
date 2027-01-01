@@ -43,6 +43,13 @@ details p{margin:8px 0}
 .side.squat{transform-box:fill-box;transform-origin:50% 100%;transform:rotate(-16deg) translateY(6px)}
 .side.eating{animation:eat .45s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:20% 100%}
 @keyframes eat{from{transform:rotate(6deg)}to{transform:rotate(14deg)}}
+.toy.played,.toy.played .rim{transform-box:fill-box;transform-origin:center;animation:wiggle .35s ease-in-out infinite alternate}
+.toy.played.t-ball{animation:bounce .4s ease-out infinite alternate}
+.toy.played.t-wheel{animation:none}
+.toy.played .rim{animation:spin .8s linear infinite}
+@keyframes wiggle{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@keyframes bounce{from{transform:translate(0,0)}to{transform:translate(8px,-45px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand()}</script>
@@ -406,7 +413,7 @@ const spotsFor=id=>id==='pic'||id==='lamp'?['w']:['l','r'];
 const WALLS=['#f6e3c5','#d9d3f2','#cfe8d8','#ffd6de','#cfe3fa'],FLOORS=['#b98556','#8d6e63','#9fb4c7','#c99bb0'];
 function scene(k){
  const wall=my().wall||WALLS[0],floor=my().floor||FLOORS[0],ham=k==='ham';
- let items='';Object.entries(my().slots||{}).forEach(([s,id])=>{const g=SHOP.find(x=>x[0]===id);if(g&&(!g[4]||g[4]===k))items+=`<svg x="${SPOTS[s][1]}" y="${SPOTS[s][2]}" width="60" height="60" viewBox="0 0 60 60">${g[3]}</svg>`});
+ let items='';Object.entries(my().slots||{}).forEach(([s,id])=>{const g=SHOP.find(x=>x[0]===id);if(g&&(!g[4]||g[4]===k))items+=`<g id="it-${id}" class="toy t-${id}"><svg x="${SPOTS[s][1]}" y="${SPOTS[s][2]}" width="60" height="60" viewBox="0 0 60 60">${g[3]}</svg></g>`});
  const bowl=(x,lvl,c)=>D(`M${x} 210h28l-5 14h-18z`,'#e2566a')+(lvl>10?`<ellipse cx="${x+14}" cy="210" rx="12" ry="${2+lvl/30}" fill="${c}"/>`:'');
  const front=D('M14 206h56l-7 20H21z','#5a8fd6')+D('M19 207q23-9 46 0z','#e8d3a2')+'<g id="poop"></g>'+bowl(228,PET.food,'#a86a32')+bowl(264,PET.water,'#4aa8ff');
  let bars='';if(ham){for(let x=22;x<=278;x+=23)bars+=`<path d="M${x} 28V205"/>`;bars=`<g stroke="#8b93a5" stroke-width="2" opacity=".55" pointer-events="none">${bars}<path d="M12 80H288M12 135H288"/></g>${R(8,16,284,14,'#e2566a',7)}`}
@@ -423,7 +430,7 @@ const SHOP=[
 ['tree','Ёлочка',50,R(26,48,8,10,'#7a4a20')+D('M30 4L14 24h8L10 38h10L6 50h48L40 38h10L38 24h8z','#1f8a4c')+C(24,32,3,'#e33')+C(37,42,3,'#fc3')],
 ['scratch','Когтеточка',30,R(8,50,44,8,'#8a6d52')+R(24,14,12,38,'#d9b77e')+D('M24 22l12 5M24 31l12 5M24 40l12 5','none','#a8844f')+R(14,8,32,8,'#9b7fd1'),'cat'],
 ['house','Будка',45,R(10,26,40,32,'#c9813f')+D('M4 28L30 6l26 22z','#c4202c')+D('M22 58V44q8-12 16 0v14z','#3a2313'),'dog'],
-['wheel','Колесо',30,D('M30 6a22 22 0 1 0 .1 0M30 6v44M8 28h44M15 13l30 30M45 13L15 43','none','#e2566a')+D('M18 58l12-30 12 30','none','#555'),'ham']];
+['wheel','Колесо',30,'<g class="rim">'+D('M30 6a22 22 0 1 0 .1 0M30 6v44M8 28h44M15 13l30 30M45 13L15 43','none','#e2566a')+'</g>'+D('M18 58l12-30 12 30','none','#555'),'ham']];
 const art=b=>`<svg viewBox="0 0 60 60" style="display:block;width:100%">${b}</svg>`;
 const PETS={dog:'Собака',cat:'Кошка',ham:'Хомяк'};
 let shopOpen=false,setOpen=false,timer=0,later=[];
@@ -449,14 +456,18 @@ function petView(msg,act){
  const bubble=t=>{const b=el('div',t);b.style.cssText=`position:absolute;left:${(150+x)/3-4}%;top:35%;font-size:32px;pointer-events:none`;room.append(b);if(b.animate)b.animate([{opacity:1},{transform:'translateY(-60px)',opacity:0}],{duration:1600,fill:'forwards'}).onfinish=()=>b.remove()};
  const go=(nx,ny,then)=>{busy=true;pose(pet,'walking',nx<x);x=nx;pet.style.transform=`translate(${nx}px,${ny}px)`;wait(2200,then)};
  const rest=(ms)=>wait(ms,()=>{pose(pet,'');busy=false});
+ const toys=()=>Object.keys(my().slots).filter(s=>s!=='w'&&my().slots[s]!=='bed'&&$('#it-'+my().slots[s]));
  const doing={
+  play:(s)=>{const list=toys();if(!s)s=list[Math.floor(Math.random()*list.length)];if(!s)return;const id=my().slots[s],item=$('#it-'+id),wheel=id==='wheel',nx=SPOTS[s][1]+30-150+(wheel?0:s==='l'?50:-50);
+   go(nx,wheel?-6:0,()=>{pose(pet,wheel?'walking':'eating',s==='l');item.classList.add('played');bubble({ball:'⚽',scratch:'🐾',tree:'🎄',wheel:'💨',bear:'🧸',house:'🏠',plant:'🌼',bowl:'😋'}[id]||'💖');wait(1800,()=>bubble('💕'));wait(4000,()=>{item.classList.remove('played');pose(pet,'');busy=false})})},
   walk:()=>go(Math.round(Math.random()*120-60),0,()=>{pose(pet,'');busy=false}),
   sleep:()=>{const s=Object.keys(my().slots).find(s=>my().slots[s]==='bed');go(s?SPOTS[s][1]+30-150:0,s?-8:0,()=>{pose(pet,'lying',s==='l');bubble('💤');wait(1500,()=>bubble('💤'));wait(3000,()=>bubble('💤'));rest(6000)})},
   eat:()=>go(45,8,()=>{pose(pet,'eating');bubble('😋');rest(3500)}),
   toilet:()=>go(-100,2,()=>{pose(pet,'squat');say.textContent='Тсс… я занят 🙈';wait(2200,()=>{const p=$('#poop');if(p)p.innerHTML=D('M30 210q0-6 7-5q-2-7 7-9q-1 6 6 8q6 2 4 6z','#6b3f1d');go(-40,0,()=>{pose(pet,'');busy=false;wait(1800,()=>{if(p)p.innerHTML='';say.textContent='Лоток чистый! ✨'})})})})};
  if(pet){pet.style.cssText='cursor:pointer;transition:transform 2.2s linear';
   pet.onclick=()=>{bubble('💖');if(Date.now()-last<2000)return;last=Date.now();PET.happy=Math.min(100,PET.happy+3);keep();if(happyBar){happyBar.value=PET.happy;happyText.textContent=`Счастье: ${Math.round(PET.happy)}%`}};
-  timer=setInterval(()=>{if(!room.isConnected){clearInterval(timer);return}if(busy)return;const a=Math.random();if(a<.45)doing.walk();else if(a<.7)doing.sleep();else if(a<.82)doing.toilet();else bubble({dog:'🦴',cat:'🧶',ham:'🌻'}[k])},4000);
+  timer=setInterval(()=>{if(!room.isConnected){clearInterval(timer);return}if(busy)return;const a=Math.random();if(a<.25)doing.walk();else if(a<.65&&toys().length)doing.play();else if(a<.65)doing.walk();else if(a<.8)doing.sleep();else if(a<.88)doing.toilet();else bubble({dog:'🦴',cat:'🧶',ham:'🌻'}[k])},4000);
+  toys().forEach(s=>{const item=$('#it-'+my().slots[s]);item.style.cursor='pointer';item.onclick=()=>{if(!busy)doing.play(s)}});
   if(act&&doing[act])wait(100,doing[act]);}
  app.append(room,say,el('button',shopOpen?'🛍️ Закрыть магазин':'🛍️ Магазин','petbtn',()=>{shopOpen=!shopOpen;petView()}));
  const place=(id,s)=>{Object.keys(my().slots).forEach(o=>{if(my().slots[o]===id)delete my().slots[o]});if(s)my().slots[s]=id;keep();petView()};
